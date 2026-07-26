@@ -1,0 +1,3346 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NoteVault — Offline Knowledge Base</title>
+<link rel="icon" href="data:,">
+<style>
+/* ============================================================
+   NoteVault — Apple keynote-minimal design system
+   ------------------------------------------------------------
+   · Two themes: off-white light / deep space-gray dark, all
+     colors low-saturation; the only "color" is system blue.
+   · Panels are translucent frosted-glass cards floating on a
+     faint ambient wash; separation comes from whitespace and
+     hairlines, never heavy borders.
+   · Type: SF Pro stack (system native), light weights for
+     auxiliary text, medium for titles — nothing heavier.
+   · Motion: one slow gentle curve, tiny fades and 1–2% scales.
+   ============================================================ */
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+
+:root{
+  --header-h:54px;
+  --ease:cubic-bezier(.32,.08,.24,1);
+  --dur:.28s;
+  --font-ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue","Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --font-mono:ui-monospace,"SF Mono","Cascadia Code",Consolas,"Courier New",monospace;
+}
+html[data-theme=light]{
+  color-scheme:light;
+  --bg:#f5f5f7;
+  --wash-a:rgba(125,145,235,.07);
+  --wash-b:rgba(235,170,135,.05);
+  --glass:rgba(255,255,255,.62);
+  --glass-strong:rgba(255,255,255,.78);
+  --solid:#ffffff;
+  --hairline:rgba(0,0,0,.075);
+  --border:rgba(0,0,0,.16);          /* slightly firmer line (graph edges) */
+  --fill:rgba(0,0,0,.045);
+  --fill-strong:rgba(0,0,0,.085);
+  --text:#1d1d1f;
+  --muted:#6e6e73;
+  --faint:#aeaeb2;
+  --accent:#0071e3;
+  --accent-soft:rgba(0,113,227,.10);
+  --ring:rgba(0,113,227,.22);
+  --link:#0066cc;
+  --hover:rgba(0,0,0,.045);
+  --code-bg:rgba(0,0,0,.04);
+  --mark-bg:rgba(255,204,0,.32);
+  --danger:#d70015;
+  --danger-soft:rgba(215,0,21,.08);
+  --seg:rgba(0,0,0,.055);
+  --seg-on:#ffffff;
+  --shadow-card:0 0 0 .5px rgba(0,0,0,.03),0 1px 2px rgba(0,0,0,.04),0 12px 32px rgba(0,0,0,.05);
+  --shadow-float:0 1px 3px rgba(0,0,0,.05),0 18px 50px rgba(0,0,0,.12);
+}
+html[data-theme=dark]{
+  color-scheme:dark;
+  --bg:#161617;
+  --wash-a:rgba(100,120,220,.10);
+  --wash-b:rgba(190,120,150,.06);
+  --glass:rgba(29,29,31,.62);
+  --glass-strong:rgba(29,29,31,.80);
+  --solid:#1d1d1f;
+  --hairline:rgba(255,255,255,.09);
+  --border:rgba(255,255,255,.18);
+  --fill:rgba(255,255,255,.07);
+  --fill-strong:rgba(255,255,255,.13);
+  --text:#f5f5f7;
+  --muted:#98989d;
+  --faint:#636366;
+  --accent:#2997ff;
+  --accent-soft:rgba(41,151,255,.15);
+  --ring:rgba(41,151,255,.30);
+  --link:#2997ff;
+  --hover:rgba(255,255,255,.06);
+  --code-bg:rgba(255,255,255,.065);
+  --mark-bg:rgba(255,214,10,.26);
+  --danger:#ff453a;
+  --danger-soft:rgba(255,69,58,.12);
+  --seg:rgba(255,255,255,.09);
+  --seg-on:rgba(140,140,147,.42);
+  --shadow-card:0 0 0 .5px rgba(0,0,0,.3),0 1px 2px rgba(0,0,0,.4),0 16px 40px rgba(0,0,0,.35);
+  --shadow-float:0 1px 3px rgba(0,0,0,.5),0 22px 60px rgba(0,0,0,.55);
+}
+
+html,body{height:100%}
+body{
+  font-family:var(--font-ui);
+  /* faint ambient wash — gives the glass panels something to diffuse */
+  background:
+    radial-gradient(1100px 700px at 6% -8%, var(--wash-a), transparent 62%),
+    radial-gradient(900px 640px at 104% 108%, var(--wash-b), transparent 60%),
+    var(--bg);
+  color:var(--text);
+  font-size:14px;
+  letter-spacing:-.004em;
+  overflow:hidden;
+  height:100dvh;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+button{font-family:inherit;font-size:13px;color:inherit;background:none;border:0;cursor:pointer}
+input,textarea{font-family:inherit;color:inherit}
+::selection{background:var(--ring)}
+
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--fill-strong);border-radius:8px}
+::-webkit-scrollbar-thumb:hover{background:var(--faint)}
+::-webkit-scrollbar-corner{background:transparent}
+
+/* one gentle transition curve everywhere it matters */
+button,.row,.chip,.tag-row,.bl-item,.sr-item,.menu-list,input,textarea,.ic,
+#searchInput,.seg button,.toast,.modal{
+  transition:background-color var(--dur) var(--ease),color var(--dur) var(--ease),
+             border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease),
+             transform var(--dur) var(--ease),opacity var(--dur) var(--ease);
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
+
+button:focus-visible,input:focus-visible,textarea:focus-visible{
+  outline:none;box-shadow:0 0 0 4px var(--ring);
+}
+
+/* thin-stroke inline icons (SF-Symbols-like) */
+.ic{display:inline-flex;width:16px;height:16px;flex:0 0 auto;vertical-align:-2px}
+.ic svg{width:100%;height:100%;stroke:currentColor;fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+
+#app{display:flex;flex-direction:column;height:100%}
+
+/* ---------------- header ---------------- */
+#topbar{
+  height:var(--header-h);flex:0 0 auto;display:flex;align-items:center;gap:14px;
+  padding:0 20px;z-index:40;
+  background:var(--glass-strong);
+  -webkit-backdrop-filter:blur(26px) saturate(1.8);
+  backdrop-filter:blur(26px) saturate(1.8);
+  border-bottom:1px solid var(--hairline);
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  #topbar{background:var(--solid)}
+  .panel,#searchPanel,.menu-list,.modal,.toast,#mobileNav,#graphTip{background:var(--solid)!important}
+}
+#brand{font-weight:500;font-size:15px;letter-spacing:-.01em;white-space:nowrap;display:flex;align-items:center;gap:9px}
+#brand .logo{display:inline-flex;width:17px;height:17px;color:var(--accent)}
+#brand .logo svg{width:100%;height:100%;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linejoin:round}
+
+#searchWrap{position:relative;flex:1;max-width:560px;margin:0 auto}
+#searchInput{
+  width:100%;padding:7px 14px;border:0;border-radius:10px;
+  background:var(--fill);outline:none;font-size:13px;color:var(--text);
+  caret-color:var(--accent);
+}
+#searchInput::placeholder{color:var(--muted);font-weight:300}
+#searchInput:hover{background:var(--fill-strong)}
+#searchInput:focus{background:var(--solid);box-shadow:0 0 0 4px var(--ring)}
+
+#searchPanel{
+  position:absolute;top:calc(100% + 10px);left:0;right:0;z-index:60;
+  background:var(--glass-strong);
+  -webkit-backdrop-filter:blur(30px) saturate(1.8);
+  backdrop-filter:blur(30px) saturate(1.8);
+  border:1px solid var(--hairline);border-radius:14px;
+  box-shadow:var(--shadow-float);
+  max-height:min(64vh,540px);display:flex;flex-direction:column;overflow:hidden;
+  animation:pop-in var(--dur) var(--ease);
+}
+#searchFilters{padding:12px 14px 10px;border-bottom:1px solid var(--hairline);display:flex;flex-direction:column;gap:9px;flex:0 0 auto}
+#searchTagRow{display:flex;gap:6px;flex-wrap:wrap;max-height:58px;overflow-y:auto}
+#searchDates{display:flex;gap:12px;align-items:center;font-size:12px;color:var(--muted);font-weight:300;flex-wrap:wrap}
+#searchDates input{border:0;background:var(--fill);border-radius:8px;padding:3px 8px;font-size:12px;outline:none}
+#searchDates input:focus{box-shadow:0 0 0 3px var(--ring)}
+#searchResults{overflow-y:auto;padding:6px}
+.sr-item{padding:9px 12px;border-radius:10px;cursor:pointer}
+.sr-item.sel,.sr-item:hover{background:var(--accent-soft)}
+.sr-title{font-weight:500;font-size:13px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.sr-path{font-weight:300;font-size:11px;color:var(--muted)}
+.sr-snip{font-size:12px;font-weight:300;color:var(--muted);margin-top:3px;line-height:1.5;word-break:break-word}
+.sr-empty{padding:22px;text-align:center;color:var(--muted);font-weight:300;font-size:13px}
+mark{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
+
+#topActions{display:flex;align-items:center;gap:8px;margin-left:auto}
+
+/* Apple-style controls */
+.btn{
+  padding:6px 15px;border:0;border-radius:980px;background:var(--fill);
+  font-weight:500;font-size:13px;white-space:nowrap;
+}
+.btn:hover{background:var(--fill-strong)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.primary:hover{filter:brightness(1.06);transform:scale(1.015)}
+.btn.primary:active{transform:scale(.97);filter:none}
+.icon-btn{
+  width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;
+  border:0;border-radius:10px;background:transparent;color:var(--muted);
+}
+.icon-btn:hover{background:var(--hover);color:var(--text)}
+.icon-btn:active{transform:scale(.94)}
+
+.menu{position:relative}
+.menu-list{
+  position:absolute;right:0;top:calc(100% + 8px);z-index:70;min-width:210px;
+  background:var(--glass-strong);
+  -webkit-backdrop-filter:blur(30px) saturate(1.8);
+  backdrop-filter:blur(30px) saturate(1.8);
+  border:1px solid var(--hairline);border-radius:12px;
+  box-shadow:var(--shadow-float);padding:6px;display:flex;flex-direction:column;
+  animation:pop-in var(--dur) var(--ease);
+}
+.menu-list button{text-align:left;padding:8px 12px;border-radius:8px;font-size:13px;font-weight:400;white-space:nowrap}
+.menu-list button:hover{background:var(--hover)}
+.menu-list hr{border:0;border-top:1px solid var(--hairline);margin:5px 4px}
+
+/* ---------------- floating 3-column layout ---------------- */
+#layout{
+  flex:1;display:grid;grid-template-columns:286px minmax(0,1fr) 336px;
+  gap:14px;padding:14px 16px 16px;min-height:0;
+}
+.panel{
+  min-height:0;display:flex;flex-direction:column;
+  background:var(--glass);
+  -webkit-backdrop-filter:blur(30px) saturate(1.8);
+  backdrop-filter:blur(30px) saturate(1.8);
+  border:1px solid var(--hairline);border-radius:16px;
+  box-shadow:var(--shadow-card);overflow:hidden;
+}
+#sidebar{overflow-y:auto;padding:10px 12px 26px}
+
+/* ---------------- sidebar ---------------- */
+.side-head{
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:12px;font-weight:500;color:var(--muted);
+  padding:14px 8px 8px;letter-spacing:0;
+}
+.mini-btn{
+  font-size:12px;font-weight:500;color:var(--muted);
+  background:var(--fill);border:0;padding:3px 11px;border-radius:980px;
+}
+.mini-btn:hover{background:var(--fill-strong);color:var(--text)}
+.mini-btn:active{transform:scale(.96)}
+.mini-btn.danger{color:var(--danger);background:transparent}
+.mini-btn.danger:hover{background:var(--danger-soft)}
+
+#tree{min-height:60px;border-radius:10px;padding-bottom:6px}
+#tree.drop-root{box-shadow:inset 0 0 0 1.5px var(--accent);background:var(--accent-soft)}
+.row{
+  display:flex;align-items:center;gap:7px;padding:4px 8px;border-radius:8px;
+  cursor:pointer;user-select:none;min-height:29px;position:relative;
+}
+.row:hover{background:var(--hover)}
+.row.active{background:var(--accent-soft);color:var(--accent)}
+.row.active .row-label{font-weight:500}
+.row .caret{
+  width:14px;flex:0 0 14px;display:inline-flex;align-items:center;justify-content:center;
+  color:var(--faint);transition:transform var(--dur) var(--ease);
+}
+.row .caret .ic{width:11px;height:11px}
+.row .caret.open{transform:rotate(90deg)}
+.row .ric{flex:0 0 auto;color:var(--muted);display:inline-flex}
+.row.active .ric{color:var(--accent)}
+.row .ric .ic{width:15px;height:15px}
+.row-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.row-count{font-size:11px;font-weight:300;color:var(--faint)}
+.row-actions{display:inline-flex;gap:1px;flex:0 0 auto;opacity:0;transition:opacity var(--dur) var(--ease)}
+.row:hover .row-actions{opacity:1}
+.row-actions button{
+  width:22px;height:22px;border-radius:7px;color:var(--muted);
+  display:inline-flex;align-items:center;justify-content:center;
+}
+.row-actions button .ic{width:13px;height:13px}
+.row-actions button:hover{background:var(--fill-strong);color:var(--text)}
+.tree-children{margin-left:13px;border-left:1px solid var(--hairline);padding-left:4px}
+
+.row.drop-into{box-shadow:inset 0 0 0 1.5px var(--accent);background:var(--accent-soft)}
+.row.drop-before{box-shadow:0 -1.5px 0 0 var(--accent)}
+.row.drop-after{box-shadow:0 1.5px 0 0 var(--accent)}
+.row.dragging{opacity:.4}
+
+#filterBar{
+  margin:6px 4px 10px;padding:9px 12px;border-radius:10px;
+  background:var(--accent-soft);font-size:12px;color:var(--muted);
+  display:flex;flex-wrap:wrap;gap:6px;align-items:center;
+}
+.chip{
+  display:inline-flex;align-items:center;gap:4px;padding:2.5px 11px;border-radius:980px;
+  background:var(--fill);border:0;font-size:12px;font-weight:400;cursor:pointer;user-select:none;
+}
+.chip:hover{background:var(--fill-strong)}
+.chip.on{background:var(--accent-soft);color:var(--accent);font-weight:500}
+.chip .x{opacity:.55;font-size:10px}
+.chip .x:hover{opacity:1}
+
+#tagList{display:flex;flex-direction:column;gap:1px;padding:0 2px}
+.tag-row{display:flex;align-items:center;gap:7px;padding:5px 10px;border-radius:8px;cursor:pointer;font-size:13px}
+.tag-row:hover{background:var(--hover)}
+.tag-row.on{background:var(--accent-soft);color:var(--accent)}
+.tag-row.on{font-weight:500}
+.tag-row .th{color:var(--faint);font-weight:300}
+.tag-row .cnt{margin-left:auto;font-size:11px;font-weight:300;color:var(--faint)}
+.tag-empty{color:var(--muted);font-weight:300;font-size:12px;padding:4px 10px;line-height:1.5}
+
+#corruptBanner{
+  margin:14px 4px 0;padding:11px 13px;border-radius:12px;
+  background:var(--fill);border:1px solid var(--hairline);
+  font-size:12px;font-weight:300;line-height:1.55;color:var(--muted);
+}
+#corruptBanner button{margin-top:7px}
+
+/* ---------------- editor ---------------- */
+#editorCol{min-width:0}
+#emptyState{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:16px;color:var(--muted);font-weight:300;
+}
+#emptyState .big{width:52px;height:52px;color:var(--faint)}
+#emptyState .big svg{width:100%;height:100%;stroke:currentColor;fill:none;stroke-width:.9;stroke-linecap:round;stroke-linejoin:round}
+#editorWrap{flex:1;display:flex;flex-direction:column;min-height:0}
+#edHead{flex:0 0 auto;padding:24px 30px 0;border-bottom:1px solid var(--hairline)}
+#noteTitle{
+  width:100%;border:0;outline:none;background:transparent;
+  font-size:23px;font-weight:500;letter-spacing:-.02em;padding:2px 0 7px;
+  caret-color:var(--accent);
+}
+#noteTitle::placeholder{color:var(--faint);font-weight:400}
+#noteMeta{font-size:11.5px;font-weight:300;color:var(--muted);padding-bottom:9px}
+#tagChips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-bottom:11px}
+#tagChips .chip{background:var(--accent-soft);color:var(--accent)}
+#tagChips input{
+  border:0;outline:none;background:transparent;font-size:12px;min-width:112px;
+  color:var(--text);padding:3px 2px;caret-color:var(--accent);
+}
+#tagChips input::placeholder{color:var(--faint);font-weight:300}
+#edToolbar{display:flex;align-items:center;gap:14px;padding:2px 0 12px;flex-wrap:wrap}
+
+/* Apple segmented control */
+.seg{display:inline-flex;background:var(--seg);border-radius:9px;padding:2px;gap:0}
+.seg button{
+  padding:3.5px 13px;font-size:12px;font-weight:400;color:var(--muted);
+  border-radius:7px;border:0;
+}
+.seg button.on{
+  background:var(--seg-on);color:var(--text);font-weight:500;
+  box-shadow:0 1px 2.5px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.02);
+}
+.muted{color:var(--muted);font-size:11.5px;font-weight:300}
+.spacer{flex:1}
+#saveStatus.busy{color:var(--accent);font-weight:400}
+
+#edBody{flex:1;display:flex;min-height:0}
+#mdInput{
+  flex:1;min-width:0;resize:none;border:0;outline:none;background:transparent;
+  padding:22px 30px 40vh;font-family:var(--font-mono);font-size:13.5px;line-height:1.75;
+  caret-color:var(--accent);color:var(--text);
+}
+#mdInput::placeholder{color:var(--faint);font-weight:300}
+#mdPreview{flex:1;min-width:0;overflow-y:auto;padding:22px 32px 40vh;border-left:1px solid var(--hairline)}
+#edBody[data-view=edit] #mdPreview{display:none}
+#edBody[data-view=preview] #mdInput{display:none}
+#edBody[data-view=preview] #mdPreview{border-left:0;max-width:760px;margin:0 auto}
+
+.parse-warn{
+  border:1px solid var(--hairline);background:var(--fill);color:var(--muted);
+  border-radius:12px;padding:12px 15px;font-size:12.5px;font-weight:300;margin-bottom:14px;line-height:1.55;
+}
+
+/* rendered markdown — quiet editorial typography */
+.md{line-height:1.72;font-size:14.5px;word-wrap:break-word;font-weight:400}
+.md h1{font-size:1.65em;font-weight:500;letter-spacing:-.02em;margin:.75em 0 .4em;line-height:1.25}
+.md h2{font-size:1.32em;font-weight:500;letter-spacing:-.015em;margin:1em 0 .35em}
+.md h3{font-size:1.13em;font-weight:500;margin:.9em 0 .3em}
+.md h4,.md h5,.md h6{font-size:1em;font-weight:500;margin:.8em 0 .25em}
+.md p{margin:.55em 0}
+.md ul,.md ol{margin:.5em 0;padding-left:1.45em}
+.md li{margin:.22em 0}
+.md li input[type=checkbox]{margin-right:7px;accent-color:var(--accent)}
+.md pre{
+  background:var(--code-bg);border:0;border-radius:12px;
+  padding:13px 16px;overflow-x:auto;margin:.8em 0;font-size:12.8px;line-height:1.6;
+}
+.md pre code{background:none;padding:0}
+.md code{
+  font-family:var(--font-mono);background:var(--code-bg);border-radius:5px;
+  padding:1.5px 6px;font-size:.9em;
+}
+.md blockquote{
+  border-left:2px solid var(--border);
+  padding:.1em 1.1em;margin:.7em 0;color:var(--muted);font-weight:300;
+}
+.md blockquote p{margin:.3em 0}
+.md hr{border:0;border-top:1px solid var(--hairline);margin:1.6em 0}
+.md table{border-collapse:collapse;margin:.8em 0;display:block;overflow-x:auto;max-width:100%}
+.md th,.md td{border:1px solid var(--hairline);padding:6px 13px;font-size:13px}
+.md th{background:var(--fill);font-weight:500}
+.md img{max-width:100%;border-radius:10px}
+.md a{color:var(--link);text-decoration:none}
+.md a:hover{text-decoration:underline}
+.md a.wl{color:var(--accent);text-decoration:none;cursor:pointer}
+.md a.wl:hover{text-decoration:underline}
+.md a.wl.unresolved{color:var(--muted);text-decoration:underline dotted;text-underline-offset:3px}
+.md del{opacity:.55}
+
+/* ---------------- right panel ---------------- */
+#rightTabs{display:flex;flex:0 0 auto;background:var(--seg);border-radius:9px;padding:2px;margin:12px 14px 4px}
+#rightTabs button{flex:1;padding:4.5px 0;font-size:12px;font-weight:400;color:var(--muted);border-radius:7px}
+#rightTabs button.on{
+  background:var(--seg-on);color:var(--text);font-weight:500;
+  box-shadow:0 1px 2.5px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.02);
+}
+#backlinksPane{flex:1;overflow-y:auto;padding:10px 14px 16px}
+.bl-count{font-size:11px;font-weight:300;color:var(--muted);margin:4px 4px 10px;letter-spacing:.02em}
+.bl-item{
+  border:1px solid var(--hairline);border-radius:12px;padding:10px 13px;margin-bottom:9px;
+  cursor:pointer;background:var(--fill);
+}
+.bl-item:hover{background:var(--accent-soft);border-color:transparent;transform:translateY(-1px)}
+.bl-title{font-weight:500;font-size:13px;margin-bottom:3px}
+.bl-snip{font-size:12px;font-weight:300;color:var(--muted);line-height:1.55;word-break:break-word}
+.bl-snip + .bl-snip{margin-top:4px;border-top:1px solid var(--hairline);padding-top:4px}
+.bl-empty{color:var(--muted);font-weight:300;font-size:12.5px;text-align:center;padding:30px 12px;line-height:1.65}
+
+#graphPane{flex:1;position:relative;min-height:0;overflow:hidden}
+#graphCanvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+#graphCanvas.grabbing{cursor:grabbing}
+#graphTools{position:absolute;top:10px;right:10px;display:flex;gap:6px}
+#graphTools .mini-btn{
+  background:var(--glass-strong);
+  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+  box-shadow:var(--shadow-card);
+}
+#graphTip{
+  position:absolute;pointer-events:none;z-index:5;
+  background:var(--glass-strong);
+  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+  border:1px solid var(--hairline);border-radius:8px;padding:3px 10px;
+  font-size:12px;font-weight:400;box-shadow:var(--shadow-card);
+  max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+#graphHint{
+  position:absolute;left:12px;bottom:10px;font-size:11px;font-weight:300;
+  color:var(--faint);pointer-events:none;
+}
+
+/* ---------------- mobile ---------------- */
+#mobileNav{
+  display:none;flex:0 0 auto;
+  background:var(--glass-strong);
+  -webkit-backdrop-filter:blur(26px) saturate(1.8);
+  backdrop-filter:blur(26px) saturate(1.8);
+  border-top:1px solid var(--hairline);
+  padding-bottom:env(safe-area-inset-bottom);
+}
+#mobileNav button{flex:1;padding:12px 0;font-size:13px;color:var(--muted);font-weight:400}
+#mobileNav button.on{color:var(--accent);font-weight:500}
+
+@media (max-width:920px){
+  #layout{grid-template-columns:1fr;padding:10px;gap:10px}
+  #mobileNav{display:flex}
+  #brand .txt{display:none}
+  #sidebar,#editorCol,#rightPanel{display:none}
+  body[data-pane=files] #sidebar{display:flex}
+  body[data-pane=editor] #editorCol{display:flex}
+  body[data-pane=links] #rightPanel{display:flex}
+  #edHead{padding:18px 20px 0}
+  #mdInput{padding:18px 20px 40vh}
+  #mdPreview{padding:18px 20px 40vh}
+  #edBody[data-view=split]{flex-direction:column}
+  #edBody[data-view=split] #mdPreview{border-left:0;border-top:1px solid var(--hairline)}
+}
+
+/* ---------------- toasts ---------------- */
+#toastRoot{
+  position:fixed;top:calc(var(--header-h) + 12px);right:16px;z-index:200;
+  display:flex;flex-direction:column;gap:9px;max-width:min(340px,86vw);
+}
+.toast{
+  display:flex;align-items:baseline;gap:9px;
+  background:var(--glass-strong);
+  -webkit-backdrop-filter:blur(26px) saturate(1.8);
+  backdrop-filter:blur(26px) saturate(1.8);
+  border:1px solid var(--hairline);border-radius:12px;
+  padding:10px 15px;font-size:12.5px;font-weight:400;
+  box-shadow:var(--shadow-float);cursor:pointer;line-height:1.5;
+  animation:toast-in .35s var(--ease);
+}
+.toast::before{
+  content:'';width:6px;height:6px;border-radius:50%;flex:0 0 auto;
+  background:var(--faint);transform:translateY(-1px);
+}
+.toast.success::before{background:#30b153}
+.toast.warn::before{background:#d9a400}
+.toast.error::before{background:var(--danger)}
+@keyframes toast-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes pop-in{from{opacity:0;transform:translateY(4px) scale(.99)}to{opacity:1;transform:none}}
+
+/* ---------------- modal ---------------- */
+#modalRoot .backdrop{
+  position:fixed;inset:0;z-index:300;
+  background:rgba(0,0,0,.26);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  display:flex;align-items:center;justify-content:center;padding:18px;
+  animation:fade-in var(--dur) var(--ease);
+}
+html[data-theme=dark] #modalRoot .backdrop{background:rgba(0,0,0,.45)}
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+.modal{
+  background:var(--glass-strong);
+  -webkit-backdrop-filter:blur(34px) saturate(1.8);
+  backdrop-filter:blur(34px) saturate(1.8);
+  border:1px solid var(--hairline);border-radius:16px;
+  box-shadow:var(--shadow-float);
+  width:100%;max-width:440px;padding:22px 24px;
+  animation:pop-in .32s var(--ease);
+}
+.modal h3{font-size:15px;font-weight:500;letter-spacing:-.01em;margin-bottom:9px}
+.modal .m-body{font-size:13px;font-weight:300;color:var(--muted);line-height:1.6;margin-bottom:16px;word-break:break-word}
+.modal input[type=text]{
+  width:100%;padding:9px 13px;border:0;border-radius:10px;
+  background:var(--fill);outline:none;font-size:13px;margin-bottom:16px;
+  caret-color:var(--accent);
+}
+.modal input[type=text]:focus{background:var(--solid);box-shadow:0 0 0 4px var(--ring)}
+html[data-theme=dark] .modal input[type=text]:focus{background:var(--fill-strong)}
+.modal .m-btns{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+.modal .btn.danger{background:var(--danger);color:#fff}
+.modal .btn.danger:hover{filter:brightness(1.08)}
+.modal .m-list{display:flex;flex-direction:column;gap:7px;margin-bottom:16px;max-height:40vh;overflow-y:auto}
+.modal .m-list button{
+  text-align:left;padding:9px 13px;background:var(--fill);border:0;border-radius:10px;font-size:13px;
+}
+.modal .m-list button:hover{background:var(--accent-soft);color:var(--accent)}
+
+/* fatal boot error card */
+.fatal{
+  max-width:440px;margin:16vh auto;background:var(--glass-strong);
+  border:1px solid var(--hairline);border-radius:16px;box-shadow:var(--shadow-card);
+  padding:28px;line-height:1.7;font-size:14px;font-weight:300;
+}
+.fatal h3{font-weight:500;margin-bottom:8px}
+</style>
+</head>
+<body data-pane="editor">
+<div id="app">
+
+  <!-- ============ top bar: brand · global search · actions ============ -->
+  <header id="topbar">
+    <div id="brand"><span class="logo"><svg viewBox="0 0 16 16"><path d="M8 2.4 13.6 8 8 13.6 2.4 8Z"/></svg></span><span class="txt">NoteVault</span></div>
+
+    <div id="searchWrap">
+      <input id="searchInput" type="text" placeholder="Search notes…  (Ctrl+K)" autocomplete="off" spellcheck="false">
+      <div id="searchPanel" hidden>
+        <div id="searchFilters">
+          <div id="searchTagRow"></div>
+          <div id="searchDates">
+            <span>Created</span>
+            <label>from <input type="date" id="searchFrom"></label>
+            <label>to <input type="date" id="searchTo"></label>
+          </div>
+        </div>
+        <div id="searchResults"></div>
+      </div>
+    </div>
+
+    <div id="topActions">
+      <button class="btn primary" id="btnNewNote" title="New note (Ctrl+Alt+N)">New Note</button>
+      <div class="menu">
+        <button class="icon-btn" id="btnExportMenu" title="Export"><span class="ic"><svg viewBox="0 0 16 16"><path d="M8 2.9v6.8M5.1 7 8 9.9 10.9 7M3.4 12.7h9.2"/></svg></span></button>
+        <div class="menu-list" hidden>
+          <button data-act="export-md">Export note (.md)</button>
+          <button data-act="export-pdf">Export note (PDF / print)</button>
+          <hr>
+          <button data-act="export-zip">Export all notes (ZIP)</button>
+        </div>
+      </div>
+      <div class="menu">
+        <button class="icon-btn" id="btnBackupMenu" title="Backup / restore"><span class="ic"><svg viewBox="0 0 16 16"><rect x="2.7" y="3" width="10.6" height="3" rx="1"/><path d="M3.7 6.2v5.5c0 .66.54 1.2 1.2 1.2h6.2c.66 0 1.2-.54 1.2-1.2V6.2M6.6 8.7h2.8"/></svg></span></button>
+        <div class="menu-list" hidden>
+          <button data-act="backup-export">Download backup (.json.gz)</button>
+          <button data-act="backup-import">Restore from backup…</button>
+        </div>
+      </div>
+      <button class="icon-btn" id="btnTheme" title="Toggle dark / light theme"></button>
+    </div>
+  </header>
+
+  <!-- ============ 3-column body ============ -->
+  <main id="layout">
+
+    <!-- left: folder tree + tag list -->
+    <aside id="sidebar" class="panel">
+      <div class="side-head">
+        <span>Files</span>
+        <button class="mini-btn" id="btnNewFolder" title="New folder">New Folder</button>
+      </div>
+      <div id="filterBar" hidden></div>
+      <div id="tree"></div>
+
+      <div class="side-head"><span>Tags</span><button class="mini-btn" id="btnClearTags" hidden>clear</button></div>
+      <div id="tagList"></div>
+
+      <div id="corruptBanner" hidden></div>
+    </aside>
+
+    <!-- middle: markdown editor + live preview -->
+    <section id="editorCol" class="panel">
+      <div id="emptyState">
+        <div class="big"><svg viewBox="0 0 16 16"><path d="M4.4 2.6h4.7l2.9 2.9v7.4c0 .55-.45 1-1 1H4.4c-.55 0-1-.45-1-1V3.6c0-.55.45-1 1-1Z"/><path d="M8.9 2.8v2.9h2.9"/></svg></div>
+        <div>No note open — pick one on the left, or create a new one.</div>
+        <button class="btn primary" id="btnEmptyNew">New Note</button>
+      </div>
+      <div id="editorWrap" hidden>
+        <div id="edHead">
+          <input id="noteTitle" placeholder="Untitled" spellcheck="false">
+          <div id="noteMeta"></div>
+          <div id="tagChips"></div>
+          <div id="edToolbar">
+            <div class="seg" id="viewSeg">
+              <button data-view="edit">Edit</button><button data-view="split">Split</button><button data-view="preview">Preview</button>
+            </div>
+            <span id="saveStatus" class="muted">Saved</span>
+            <span id="wordCount" class="muted"></span>
+            <span class="spacer"></span>
+            <button class="mini-btn danger" id="btnDeleteNote">Delete</button>
+          </div>
+        </div>
+        <div id="edBody" data-view="split">
+          <textarea id="mdInput" spellcheck="false" placeholder="Write markdown here…  Use [[Note title]] to link notes."></textarea>
+          <div id="mdPreview" class="md"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- right: backlinks + graph -->
+    <aside id="rightPanel" class="panel">
+      <div id="rightTabs">
+        <button id="tabBacklinks" class="on">Backlinks</button>
+        <button id="tabGraph">Graph</button>
+      </div>
+      <div id="backlinksPane"></div>
+      <div id="graphPane" hidden>
+        <canvas id="graphCanvas"></canvas>
+        <div id="graphTools"><button class="mini-btn" id="btnGraphFit">Fit</button></div>
+        <div id="graphTip" hidden></div>
+        <div id="graphHint">drag = pan / move node · wheel = zoom · click = open</div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- mobile pane switcher (visible ≤920px) -->
+  <nav id="mobileNav">
+    <button data-pane="files">Files</button>
+    <button data-pane="editor" class="on">Note</button>
+    <button data-pane="links">Links</button>
+  </nav>
+</div>
+
+<div id="toastRoot"></div>
+<div id="modalRoot"></div>
+<input type="file" id="importFile" accept=".json,.gz,application/json,application/gzip" hidden>
+
+<script>
+'use strict';
+/* ================================================================
+   NoteVault — fully offline personal knowledge base (single file)
+
+   ARCHITECTURE / DATA FLOW
+   ------------------------
+   UI events
+     └─> App (state + rendering)
+           ├─ in-memory working set: Map<id,Note>, Map<id,Folder>
+           │    · source of truth while the tab is open
+           │    · every mutation is written through to IndexedDB
+           ├─ IndexDBFileSystem  → persistence (IndexedDB stores notes/folders)
+           ├─ SearchIndexEngine  → self-built inverted index, kept in sync
+           ├─ link maps          → wiki-link graph (linksOf / backlinks / titleMap)
+           └─ LinkGraphRenderer  → canvas force-directed layout fed by link maps
+
+   CORE STORAGE LOGIC
+   ------------------
+   · IndexedDB database "notevault" (version 1), two object stores:
+       "notes"   → {id, title, content, folderId, tags[], created, modified}
+       "folders" → {id, name, parentId, order}
+     Both are keyed by a random UUID `id`. Folder hierarchy is a parentId
+     tree; note→folder is a folderId reference; wiki links are resolved by
+     TITLE at render time (like Obsidian), so links survive moves/reorders.
+   · Load-all-at-boot: a personal KB is thousands of small text records
+     (a few MB), so the whole library is read into memory once at startup.
+     IndexedDB then acts as a write-through journal, not a query engine —
+     every read afterwards is RAM-speed, every write is persisted.
+   · Debounced writes: typing mutates the in-memory note immediately, but
+     the IndexedDB `put` fires 800 ms after the last keystroke (one write
+     per pause instead of one per key). Pending writes are force-flushed
+     on Ctrl+S, on note switch, and when the tab is hidden/closed.
+   · localStorage holds only tiny UI prefs (theme, last note id, collapsed
+     folder ids, view mode) — never note content.
+   · Backup file = JSON {version, exportedAt, notes[], folders[]} piped
+     through the native CompressionStream("gzip"). Import sniffs the gzip
+     magic bytes (1f 8b) so both .json.gz and plain .json restore.
+   · Corruption safety: every record read from IndexedDB is schema-validated;
+     invalid records are quarantined (shown in a warning banner, exportable
+     as raw JSON) instead of crashing the app or being silently deleted.
+   ================================================================ */
+
+/* ================================================================
+   MODULE: Utils — tiny shared helpers (no dependencies)
+   ================================================================ */
+const $ = sel => document.querySelector(sel);
+
+/** Random unique id for notes/folders (crypto when available). */
+function uid(){
+  if (crypto && crypto.randomUUID) return crypto.randomUUID();
+  return 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+}
+
+/** Escape text for safe insertion into HTML (incl. attribute values). */
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => (
+    {'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]
+  ));
+}
+
+/** Escape a string so it can be embedded literally inside a RegExp. */
+function escapeRegExp(s){ return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+/**
+ * Debounce with .flush() / .cancel().
+ * flush() runs the pending call immediately — used to guarantee the last
+ * edit is persisted before switching notes or when the tab is hidden.
+ */
+function debounce(fn, ms){
+  let timer = null, pendingArgs = null;
+  const wrapped = (...args) => {
+    pendingArgs = args;
+    clearTimeout(timer);
+    timer = setTimeout(() => { timer = null; const a = pendingArgs; pendingArgs = null; fn(...a); }, ms);
+  };
+  wrapped.flush = () => {
+    if (timer !== null){
+      clearTimeout(timer); timer = null;
+      const a = pendingArgs || []; pendingArgs = null;
+      fn(...a);
+    }
+  };
+  wrapped.cancel = () => { clearTimeout(timer); timer = null; pendingArgs = null; };
+  wrapped.pending = () => timer !== null;
+  return wrapped;
+}
+
+/** DOM builder: el('div', {class:'x', onclick:fn}, child1, child2…). Children are text (auto-escaped via createTextNode) or nodes. */
+function el(tag, attrs = {}, ...children){
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)){
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') n.className = v;
+    else if (k === 'dataset') Object.assign(n.dataset, v);
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of children.flat(9)){
+    if (c === null || c === undefined) continue;
+    n.append(c.nodeType ? c : document.createTextNode(c));
+  }
+  return n;
+}
+
+/**
+ * Thin-stroke inline SVG icons (SF-Symbols-like, stroke = currentColor).
+ * Static app-authored strings only — never user content.
+ */
+const ICONS = {
+  folder: '<svg viewBox="0 0 16 16"><path d="M2.2 5.2c0-.83.67-1.5 1.5-1.5h2.5c.4 0 .79.16 1.07.45l.86.9h4.17c.83 0 1.5.67 1.5 1.5v5.15c0 .83-.67 1.5-1.5 1.5H3.7c-.83 0-1.5-.67-1.5-1.5V5.2Z"/></svg>',
+  doc: '<svg viewBox="0 0 16 16"><path d="M4.4 2.6h4.7l2.9 2.9v7.4c0 .55-.45 1-1 1H4.4c-.55 0-1-.45-1-1V3.6c0-.55.45-1 1-1Z"/><path d="M8.9 2.8v2.9h2.9"/></svg>',
+  plus: '<svg viewBox="0 0 16 16"><path d="M8 3.6v8.8M3.6 8h8.8"/></svg>',
+  pencil: '<svg viewBox="0 0 16 16"><path d="M9.7 3.4l2.9 2.9-6.9 6.9-3.2.3.3-3.2 6.9-6.9ZM8.6 4.5l2.9 2.9"/></svg>',
+  trash: '<svg viewBox="0 0 16 16"><path d="M3 4.7h10M6.3 4.5V3.3h3.4v1.2M4.4 4.9l.5 7.7c.04.63.57 1.1 1.2 1.1h3.8c.63 0 1.16-.47 1.2-1.1l.5-7.7"/></svg>',
+  arrow: '<svg viewBox="0 0 16 16"><path d="M3.2 8h9.2M9.2 4.8 12.6 8l-3.4 3.2"/></svg>',
+  chev: '<svg viewBox="0 0 16 16"><path d="M5.8 3.6 10.4 8l-4.6 4.4"/></svg>',
+  download: '<svg viewBox="0 0 16 16"><path d="M8 2.9v6.8M5.1 7 8 9.9 10.9 7M3.4 12.7h9.2"/></svg>',
+  archive: '<svg viewBox="0 0 16 16"><rect x="2.7" y="3" width="10.6" height="3" rx="1"/><path d="M3.7 6.2v5.5c0 .66.54 1.2 1.2 1.2h6.2c.66 0 1.2-.54 1.2-1.2V6.2M6.6 8.7h2.8"/></svg>',
+  moon: '<svg viewBox="0 0 16 16"><path d="M12.9 9.7A5.5 5.5 0 0 1 6.3 3.1a5.5 5.5 0 1 0 6.6 6.6Z"/></svg>',
+  sun: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.5"/><path d="M8 1.9v1.5M8 12.6v1.5M1.9 8h1.5M12.6 8h1.5M3.7 3.7l1 1M11.3 11.3l1 1M12.3 3.7l-1 1M4.7 11.3l-1 1"/></svg>',
+};
+/** Build a span-wrapped icon element for use inside el(...) trees. */
+function icon(name){
+  const s = document.createElement('span');
+  s.className = 'ic';
+  s.innerHTML = ICONS[name] || '';
+  return s;
+}
+
+const fmtDate = ts => { const d = new Date(ts); return isNaN(d) ? '' : d.toLocaleString(); };
+const dateStamp = () => new Date().toISOString().slice(0, 10);
+
+/** Toast notifications (info | success | warn | error). Click to dismiss. */
+function toast(msg, type = 'info', ms = 3800){
+  const t = el('div', {class: 'toast ' + type, onclick: () => t.remove()}, msg);
+  $('#toastRoot').append(t);
+  setTimeout(() => t.remove(), ms);
+  return t;
+}
+
+/** Trigger a browser download of a Blob. */
+function downloadBlob(blob, filename){
+  const url = URL.createObjectURL(blob);
+  const a = el('a', {href: url, download: filename});
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 8000);
+}
+
+/** Make a title safe as a filename (Windows-reserved chars stripped). */
+function sanitizeFileName(name){
+  return String(name).replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+}
+
+/* ================================================================
+   MODULE: IndexDBFileSystem
+   ----------------------------------------------------------------
+   Thin Promise wrapper around IndexedDB. Knows nothing about the UI.
+   Two object stores, both keyed by `id`:
+     notes   — the markdown documents
+     folders — the hierarchy metadata
+   Writes resolve on transaction `oncomplete`, i.e. only after the data
+   is durably queued by the browser, so callers can trust "saved" status.
+   ================================================================ */
+class IndexDBFileSystem {
+  constructor(dbName = 'notevault', version = 1){
+    this.dbName = dbName;
+    this.version = version;
+    this.db = null;
+  }
+
+  /** Open (and on first run create) the database. */
+  open(){
+    return new Promise((resolve, reject) => {
+      if (!('indexedDB' in window)) return reject(new Error('IndexedDB is not available in this browser'));
+      const req = indexedDB.open(this.dbName, this.version);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains('notes'))   db.createObjectStore('notes',   {keyPath: 'id'});
+        if (!db.objectStoreNames.contains('folders')) db.createObjectStore('folders', {keyPath: 'id'});
+      };
+      req.onsuccess = () => {
+        this.db = req.result;
+        // If another tab upgrades the schema, close so it can proceed.
+        this.db.onversionchange = () => this.db.close();
+        resolve(this);
+      };
+      req.onerror   = () => reject(req.error || new Error('IndexedDB open failed'));
+      req.onblocked = () => reject(new Error('IndexedDB blocked by another open tab'));
+    });
+  }
+
+  /** Run `fn(objectStore)` in a transaction; resolves when the tx commits. */
+  _tx(store, mode, fn){
+    return new Promise((resolve, reject) => {
+      const tx = this.db.transaction(store, mode);
+      tx.oncomplete = () => resolve();
+      tx.onerror    = () => reject(tx.error);
+      tx.onabort    = () => reject(tx.error || new Error('transaction aborted'));
+      fn(tx.objectStore(store));
+    });
+  }
+
+  /** Read every record of a store (used once at boot + for backups). */
+  getAll(store){
+    return new Promise((resolve, reject) => {
+      const tx = this.db.transaction(store, 'readonly');
+      const rq = tx.objectStore(store).getAll();
+      rq.onsuccess = () => resolve(rq.result || []);
+      rq.onerror   = () => reject(rq.error);
+    });
+  }
+
+  putNote(note)    { return this._tx('notes',   'readwrite', s => s.put(note)); }
+  deleteNote(id)   { return this._tx('notes',   'readwrite', s => s.delete(id)); }
+  putFolder(folder){ return this._tx('folders', 'readwrite', s => s.put(folder)); }
+  deleteFolder(id) { return this._tx('folders', 'readwrite', s => s.delete(id)); }
+
+  /** Many puts in ONE transaction — used by import/restore and reorders. */
+  bulkPut(store, records){ return this._tx(store, 'readwrite', s => { for (const r of records) s.put(r); }); }
+  clearStore(store)      { return this._tx(store, 'readwrite', s => s.clear()); }
+}
+
+/* ================================================================
+   MODULE: MarkdownParser
+   ----------------------------------------------------------------
+   Small hand-rolled markdown → HTML renderer. Scope: headings, hr,
+   fenced code, blockquotes (nested via recursion), ordered/unordered
+   /task lists (nested via indentation), tables, paragraphs; inline:
+   code spans, images, links, [[wiki links]], bold/italic/strike.
+
+   Security: ALL source text is HTML-escaped before inline markup is
+   layered on, and URLs pass through sanitizeUrl() (http/https/mailto
+   /#anchor only) — so a note can never inject script into the app.
+
+   parse(src, {resolve}) — `resolve(title)` lets the caller say which
+   wiki-link targets exist so missing ones render greyed ("unresolved").
+   parse() THROWS on internal errors; callers catch and show a
+   friendly corrupted-note warning instead of a blank pane.
+   ================================================================ */
+const MarkdownParser = (() => {
+
+  // Placeholder sentinel for protecting code spans while other inline
+  // rules run. Built at runtime so no raw control byte lives in source.
+  const PH = String.fromCharCode(1);
+  const PH_RE = new RegExp(PH + '(\\d+)' + PH, 'g');
+
+  /** Allow only safe link protocols; anything else becomes '#'. */
+  function sanitizeUrl(url){
+    const u = String(url).trim();
+    // The text was HTML-escaped before this runs, so decode the one
+    // entity that could disguise a protocol check ("&amp;" etc. is fine).
+    const probe = u.toLowerCase().replace(/^\s+/, '');
+    if (/^(https?:|mailto:|#)/.test(probe)) return u;
+    if (/^[a-z0-9.\/_-]+$/i.test(probe)) return u;      // bare relative path
+    return '#';
+  }
+
+  /** Inline markup for one already-block-level chunk of text. */
+  function inline(raw, resolve){
+    const codes = [];
+    // 1) pull out `code spans` first so nothing inside them is touched
+    let s = String(raw).replace(/`([^`\n]+)`/g, (m, code) => {
+      codes.push('<code>' + escapeHtml(code) + '</code>');
+      return PH + (codes.length - 1) + PH;
+    });
+    // 2) neutralise all raw HTML
+    s = escapeHtml(s);
+    // 3) [[wiki links]] — [[Target]] or [[Target|shown text]]
+    s = s.replace(/\[\[([^\[\]|\n]+)(?:\|([^\[\]\n]+))?\]\]/g, (m, target, alias) => {
+      const t = target.trim();
+      const label = (alias || target).trim();
+      const known = resolve ? !!resolve(t) : true;
+      return '<a class="wl' + (known ? '' : ' unresolved') + '" data-wl="' + t + '">' + label + '</a>';
+    });
+    // 4) images before links (same bracket syntax)
+    s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (m, alt, url) =>
+      '<img src="' + sanitizeUrl(url) + '" alt="' + alt + '" loading="lazy">');
+    s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, text, url) =>
+      '<a href="' + sanitizeUrl(url) + '" target="_blank" rel="noopener noreferrer">' + text + '</a>');
+    // 5) emphasis / strikethrough
+    s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+    s = s.replace(/(^|\s)_([^_\n]+)_(?=\s|$)/g, '$1<em>$2</em>');
+    s = s.replace(/~~([^~\n]+)~~/g, '<del>$1</del>');
+    // 6) put protected code spans back
+    s = s.replace(PH_RE, (m, n) => codes[+n]);
+    return s;
+  }
+
+  const FENCE_RE   = /^```(\w*)\s*$/;
+  const HEADING_RE = /^(#{1,6})\s+(.*)$/;
+  const HR_RE      = /^(\s{0,3})(-{3,}|\*{3,}|_{3,})\s*$/;
+  const LIST_RE    = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
+  const TABLE_SEP  = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
+
+  /** Block-level parse. Returns HTML string; throws on internal error. */
+  function parse(src, opts = {}){
+    const resolve = opts.resolve || null;
+    const lines = String(src).replace(/\r\n?/g, '\n').split('\n');
+    const out = [];
+    let i = 0;
+
+    const isBlockStart = l =>
+      FENCE_RE.test(l) || HEADING_RE.test(l) || HR_RE.test(l) ||
+      LIST_RE.test(l) || /^\s*>/.test(l) || /^\s*$/.test(l);
+
+    while (i < lines.length){
+      const line = lines[i];
+
+      // blank line — paragraph separator
+      if (/^\s*$/.test(line)){ i++; continue; }
+
+      // ``` fenced code block (kept verbatim, only escaped)
+      const fm = line.match(FENCE_RE);
+      if (fm){
+        const buf = [];
+        i++;
+        while (i < lines.length && !/^```\s*$/.test(lines[i])){ buf.push(lines[i]); i++; }
+        i++;                                        // swallow closing fence (or EOF)
+        out.push('<pre><code class="lang-' + (fm[1] || 'text') + '">' +
+                 escapeHtml(buf.join('\n')) + '</code></pre>');
+        continue;
+      }
+
+      // # heading
+      const hm = line.match(HEADING_RE);
+      if (hm){
+        const lvl = hm[1].length;
+        out.push('<h' + lvl + '>' + inline(hm[2], resolve) + '</h' + lvl + '>');
+        i++; continue;
+      }
+
+      // --- horizontal rule
+      if (HR_RE.test(line)){ out.push('<hr>'); i++; continue; }
+
+      // > blockquote — strip one '>' level and recurse
+      if (/^\s*>/.test(line)){
+        const buf = [];
+        while (i < lines.length && /^\s*>/.test(lines[i])){
+          buf.push(lines[i].replace(/^\s*> ?/, ''));
+          i++;
+        }
+        out.push('<blockquote>' + parse(buf.join('\n'), opts) + '</blockquote>');
+        continue;
+      }
+
+      // | table | — needs a separator row right below the header row
+      if (line.includes('|') && i + 1 < lines.length && TABLE_SEP.test(lines[i + 1])){
+        const splitRow = l => l.replace(/^\s*\|/, '').replace(/\|\s*$/, '').split('|').map(c => c.trim());
+        const header = splitRow(line);
+        const aligns = splitRow(lines[i + 1]).map(c => {
+          const l = c.startsWith(':'), r = c.endsWith(':');
+          return l && r ? 'center' : r ? 'right' : l ? 'left' : '';
+        });
+        i += 2;
+        const rows = [];
+        while (i < lines.length && lines[i].includes('|') && !/^\s*$/.test(lines[i])){
+          rows.push(splitRow(lines[i])); i++;
+        }
+        const cell = (tag, txt, ci) =>
+          '<' + tag + (aligns[ci] ? ' style="text-align:' + aligns[ci] + '"' : '') + '>' +
+          inline(txt, resolve) + '</' + tag + '>';
+        let t = '<table><thead><tr>' + header.map((h, ci) => cell('th', h, ci)).join('') + '</tr></thead><tbody>';
+        for (const r of rows) t += '<tr>' + r.map((c, ci) => cell('td', c, ci)).join('') + '</tr>';
+        out.push(t + '</tbody></table>');
+        continue;
+      }
+
+      // -/1. lists (nested via indentation, incl. - [ ] task items)
+      if (LIST_RE.test(line)){
+        const items = [];
+        while (i < lines.length){
+          const m = lines[i].match(LIST_RE);
+          if (!m) break;
+          const indent = m[1].replace(/\t/g, '  ').length;
+          let text = m[3], task = null;
+          const tm = text.match(/^\[([ xX])\]\s+(.*)$/);
+          if (tm){ task = tm[1] !== ' '; text = tm[2]; }
+          items.push({indent, ordered: /^\d/.test(m[2]), text, task});
+          i++;
+        }
+        // stack-based nesting: deeper indent opens a sub-list INSIDE the
+        // parent's still-open <li>, shallower indent pops levels closed.
+        const html = [];
+        const stack = [];
+        for (const it of items){
+          const tag = it.ordered ? 'ol' : 'ul';
+          if (!stack.length){
+            html.push('<' + tag + '>'); stack.push({indent: it.indent, tag});
+          } else if (it.indent > stack[stack.length - 1].indent){
+            html.push('<' + tag + '>'); stack.push({indent: it.indent, tag});
+          } else {
+            while (stack.length > 1 && it.indent < stack[stack.length - 1].indent){
+              html.push('</li></' + stack.pop().tag + '>');
+            }
+            html.push('</li>');
+            const top = stack[stack.length - 1];
+            if (top.tag !== tag){                    // ul→ol switch at same level
+              html.push('</' + stack.pop().tag + '>', '<' + tag + '>');
+              stack.push({indent: it.indent, tag});
+            }
+          }
+          const box = it.task === null ? '' :
+            '<input type="checkbox" disabled' + (it.task ? ' checked' : '') + '> ';
+          html.push('<li>' + box + inline(it.text, resolve));
+        }
+        while (stack.length) html.push('</li></' + stack.pop().tag + '>');
+        out.push(html.join(''));
+        continue;
+      }
+
+      // plain paragraph — consume until blank line or next block construct
+      {
+        const buf = [];
+        while (i < lines.length && !isBlockStart(lines[i]) &&
+               !(lines[i].includes('|') && i + 1 < lines.length && TABLE_SEP.test(lines[i + 1]))){
+          buf.push(lines[i]); i++;
+        }
+        if (!buf.length){ buf.push(lines[i]); i++; }  // safety: never loop forever
+        const parts = buf.map((l, idx) => {
+          const br = /\s{2,}$/.test(l) && idx < buf.length - 1 ? '<br>' : '';
+          return inline(l.replace(/\s+$/, ''), resolve) + br;
+        });
+        out.push('<p>' + parts.join(' ') + '</p>');
+      }
+    }
+    return out.join('\n');
+  }
+
+  /**
+   * Extract wiki-link TARGET titles from markdown, ignoring anything
+   * inside code fences / code spans. Used by the link graph + backlinks.
+   */
+  function extractWikiLinks(md){
+    const stripped = String(md)
+      .replace(/```[\s\S]*?(```|$)/g, ' ')
+      .replace(/`[^`\n]*`/g, ' ');
+    const out = [];
+    const re = /\[\[([^\[\]|\n]+)(?:\|[^\[\]\n]*)?\]\]/g;
+    let m;
+    while ((m = re.exec(stripped))){
+      const t = m[1].trim();
+      if (t) out.push(t);
+    }
+    return out;
+  }
+
+  return {parse, inline, extractWikiLinks};
+})();
+
+/* ================================================================
+   MODULE: SearchIndexEngine
+   ----------------------------------------------------------------
+   Self-implemented inverted index for fast full-text fuzzy search.
+
+   DATA STRUCTURES
+     postings  : Map<token, Map<noteId, weightedTermFreq>>
+     docTokens : Map<noteId, Set<token>>   (for O(tokens) removal)
+
+   TOKENIZATION
+     · latin/digit words are lowercased and split on non-word chars
+     · CJK text has no spaces, so runs of CJK chars are indexed as
+       single chars AND overlapping bigrams ("知识库" → 知,知识,识,识库,库)
+       — queries use bigrams, giving accurate substring search
+     · title tokens get 4× weight, tag tokens 3× (rank boost)
+
+   FUZZINESS (per query token, when no exact posting exists)
+     · prefix expansion:  "knowl" matches "knowledge"
+     · 1-edit expansion:  "seach" matches "search" (bounded
+       one-edit-away check, only for tokens ≥3 chars)
+     Expansions are ranked by document frequency and capped, so a
+     typo costs one vocabulary scan (~tens of thousands of keys, sub-ms
+     at 1000+ notes) instead of an O(notes × content) text scan.
+
+   SCORING  tf·idf summed per matched term; AND semantics across query
+   tokens with automatic OR fallback when the intersection is empty.
+
+   SCALE  Index updates are incremental (remove+add one doc on save,
+   debounced with autosave), so 1000+ notes stay instant: a query
+   touches only the postings of its (few) tokens, never all documents.
+   ================================================================ */
+
+/** True when a and b are within Levenshtein distance 1 (a !== b allowed). */
+function oneEditAway(a, b){
+  const la = a.length, lb = b.length;
+  if (Math.abs(la - lb) > 1) return false;
+  if (la > lb) return oneEditAway(b, a);          // ensure a is the shorter
+  let i = 0, j = 0, edits = 0;
+  while (i < la && j < lb){
+    if (a[i] === b[j]){ i++; j++; continue; }
+    if (++edits > 1) return false;
+    if (la === lb){ i++; j++; }                   // substitution
+    else { j++; }                                 // char inserted in b
+  }
+  return edits + (lb - j) + (la - i) <= 1;
+}
+
+class SearchIndexEngine {
+  constructor(){
+    this.postings  = new Map();
+    this.docTokens = new Map();
+    this.docCount  = 0;
+  }
+
+  static CJK_RE  = /[぀-ヿ㐀-䶿一-鿿豈-﫿가-힯]+/g;
+  static WORD_RE = /[a-z0-9_]+/g;
+
+  /** Tokens for INDEXING: latin words + CJK unigrams AND bigrams. */
+  static tokenize(text){
+    const tokens = [];
+    const lower = String(text).toLowerCase();
+    let m;
+    SearchIndexEngine.WORD_RE.lastIndex = 0;
+    while ((m = SearchIndexEngine.WORD_RE.exec(lower))) tokens.push(m[0]);
+    SearchIndexEngine.CJK_RE.lastIndex = 0;
+    while ((m = SearchIndexEngine.CJK_RE.exec(lower))){
+      const run = m[0];
+      for (let k = 0; k < run.length; k++){
+        tokens.push(run[k]);
+        if (k + 1 < run.length) tokens.push(run.slice(k, k + 2));
+      }
+    }
+    return tokens;
+  }
+
+  /** Tokens for QUERIES: latin words + CJK bigrams (unigram only if run=1). */
+  static queryTokens(q){
+    const tokens = [];
+    const lower = String(q).toLowerCase();
+    let m;
+    SearchIndexEngine.WORD_RE.lastIndex = 0;
+    while ((m = SearchIndexEngine.WORD_RE.exec(lower))) tokens.push(m[0]);
+    SearchIndexEngine.CJK_RE.lastIndex = 0;
+    while ((m = SearchIndexEngine.CJK_RE.exec(lower))){
+      const run = m[0];
+      if (run.length === 1) tokens.push(run);
+      else for (let k = 0; k + 1 < run.length; k++) tokens.push(run.slice(k, k + 2));
+    }
+    return [...new Set(tokens)];
+  }
+
+  /** (Re)index one note — called on every debounced save. */
+  addOrUpdate(note){
+    this.remove(note.id);
+    const freq = new Map();
+    const bump = (t, w) => freq.set(t, (freq.get(t) || 0) + w);
+    for (const t of SearchIndexEngine.tokenize(note.content)) bump(t, 1);
+    for (const t of SearchIndexEngine.tokenize(note.title))   bump(t, 4);
+    for (const tag of note.tags || [])
+      for (const t of SearchIndexEngine.tokenize(tag))        bump(t, 3);
+    for (const [t, f] of freq){
+      let p = this.postings.get(t);
+      if (!p){ p = new Map(); this.postings.set(t, p); }
+      p.set(note.id, f);
+    }
+    this.docTokens.set(note.id, new Set(freq.keys()));
+    this.docCount = this.docTokens.size;
+  }
+
+  /** Drop a note from the index using its recorded token set. */
+  remove(noteId){
+    const set = this.docTokens.get(noteId);
+    if (!set) return;
+    for (const t of set){
+      const p = this.postings.get(t);
+      if (p){ p.delete(noteId); if (!p.size) this.postings.delete(t); }
+    }
+    this.docTokens.delete(noteId);
+    this.docCount = this.docTokens.size;
+  }
+
+  /** Full rebuild (boot / import). */
+  buildAll(notes){
+    this.postings.clear();
+    this.docTokens.clear();
+    for (const n of notes) this.addOrUpdate(n);
+    this.docCount = this.docTokens.size;
+  }
+
+  /** Fuzzy-expand one query token into [term, weight] pairs. */
+  expand(token){
+    if (this.postings.has(token)) return [[token, 1]];
+    if (token.length < 2) return [];
+    const cands = [];
+    for (const key of this.postings.keys()){
+      if (key.startsWith(token)) cands.push([key, 0.6]);
+      else if (token.length >= 3 && Math.abs(key.length - token.length) <= 1 &&
+               oneEditAway(token, key)) cands.push([key, 0.35]);
+      if (cands.length >= 40) break;               // hard safety cap
+    }
+    // prefer common terms (higher document frequency) among candidates
+    cands.sort((x, y) => this.postings.get(y[0]).size - this.postings.get(x[0]).size);
+    return cands.slice(0, 8);
+  }
+
+  /**
+   * Query the index.
+   *   query    — free text ('' = filter-only mode, matches everything)
+   *   notesById— Map for metadata filters + result hydration
+   *   filters  — {tags:[], from:ms, to:ms}
+   * Returns {results:[{id, score, note}], terms:[matched tokens]}.
+   */
+  search(query, notesById, filters = {}){
+    const qTokens = SearchIndexEngine.queryTokens(query || '');
+    const matchedTerms = new Set(qTokens);
+    let candidates;
+
+    if (!qTokens.length){
+      candidates = new Map();
+      for (const id of notesById.keys()) candidates.set(id, 0);
+    } else {
+      // one score-map per query token (built from its expansions)
+      const perToken = qTokens.map(t => {
+        const scores = new Map();
+        for (const [term, w] of this.expand(t)){
+          const p = this.postings.get(term);
+          if (!p) continue;
+          matchedTerms.add(term);
+          const idf = Math.log(1 + this.docCount / p.size);
+          for (const [id, tf] of p) scores.set(id, (scores.get(id) || 0) + tf * idf * w);
+        }
+        return scores;
+      });
+      const combine = requireAll => {
+        const total = new Map();
+        for (const m of perToken)
+          for (const [id, s] of m) total.set(id, (total.get(id) || 0) + s);
+        if (!requireAll) return total;
+        const strict = new Map();
+        for (const [id, s] of total)
+          if (perToken.every(m => m.has(id))) strict.set(id, s);
+        return strict;
+      };
+      candidates = combine(true);                  // AND first…
+      if (!candidates.size) candidates = combine(false); // …fallback to OR
+    }
+
+    // metadata filters (tags = AND, created-date range)
+    const res = [];
+    for (const [id, score] of candidates){
+      const n = notesById.get(id);
+      if (!n) continue;
+      if (filters.tags && filters.tags.length){
+        const nt = (n.tags || []).map(t => t.toLowerCase());
+        if (!filters.tags.every(t => nt.includes(t.toLowerCase()))) continue;
+      }
+      if (filters.from && n.created < filters.from) continue;
+      if (filters.to   && n.created > filters.to)   continue;
+      res.push({id, score, note: n});
+    }
+    res.sort((a, b) => b.score - a.score || b.note.modified - a.note.modified);
+    return {results: res.slice(0, 100), terms: [...matchedTerms]};
+  }
+
+  /** Build a highlighted context snippet around the first matched term. */
+  static snippet(note, terms){
+    const content = note.content || '';
+    const lower = content.toLowerCase();
+    let pos = -1;
+    for (const t of terms){
+      const p = lower.indexOf(t);
+      if (p >= 0 && (pos < 0 || p < pos)) pos = p;
+    }
+    if (pos < 0) return escapeHtml(content.slice(0, 110));
+    const start = Math.max(0, pos - 45);
+    const end   = Math.min(content.length, pos + 75);
+    let snip = escapeHtml((start > 0 ? '…' : '') + content.slice(start, end) +
+                          (end < content.length ? '…' : ''));
+    const hl = terms.filter(t => t.length > 1 || /[^a-z0-9_]/.test(t))
+                    .sort((a, b) => b.length - a.length).slice(0, 12);
+    if (hl.length){
+      const re = new RegExp('(' + hl.map(escapeRegExp).join('|') + ')', 'gi');
+      snip = snip.replace(re, '<mark>$1</mark>');
+    }
+    return snip;
+  }
+}
+
+/* ================================================================
+   MODULE: compression helpers (native CompressionStream)
+   ----------------------------------------------------------------
+   Used by BackupManager (gzip .json.gz) and ZipWriter (deflate-raw
+   entries). Callers try/catch and fall back to uncompressed output,
+   so the app still works on engines without CompressionStream.
+   ================================================================ */
+const TE = new TextEncoder();
+const TD = new TextDecoder();
+
+async function compressBytes(u8, format){          // format: 'gzip' | 'deflate-raw'
+  const stream = new Blob([u8]).stream().pipeThrough(new CompressionStream(format));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function decompressBytes(u8, format){
+  const stream = new Blob([u8]).stream().pipeThrough(new DecompressionStream(format));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+/* ================================================================
+   MODULE: ZipWriter
+   ----------------------------------------------------------------
+   Minimal ZIP file writer for "export all notes". Entries are
+   DEFLATE-compressed via native CompressionStream('deflate-raw')
+   (method 8); if that API is missing — or compression doesn't help —
+   the entry is STOREd (method 0). CRC-32 is computed here since the
+   ZIP format requires it over the UNcompressed bytes. Filenames are
+   UTF-8 (general-purpose flag bit 11) so Chinese titles unzip cleanly.
+   ================================================================ */
+const ZipWriter = (() => {
+  // standard CRC-32 (poly 0xEDB88320) lookup table
+  const TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++){
+      let c = n;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+
+  function crc32(u8){
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < u8.length; i++) c = TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  /** MS-DOS date/time words (ZIP's timestamp format). */
+  function dosDateTime(date){
+    const d = (date instanceof Date && !isNaN(date)) ? date : new Date();
+    const y = Math.max(1980, d.getFullYear());
+    return {
+      dosDate: ((y - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate(),
+      dosTime: (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1),
+    };
+  }
+
+  /**
+   * build([{name, data:Uint8Array, date?:Date}]) → Blob (application/zip)
+   * Layout written: [local header + data]* [central directory]* [EOCD].
+   */
+  async function build(files){
+    const entries = [];
+    for (const f of files){
+      let method = 0, comp = f.data;
+      if (typeof CompressionStream !== 'undefined'){
+        try {
+          const deflated = await compressBytes(f.data, 'deflate-raw');
+          if (deflated.length < f.data.length){ method = 8; comp = deflated; }
+        } catch (e){ /* engine lacks deflate-raw → keep STORE */ }
+      }
+      entries.push({
+        nameBytes: TE.encode(f.name),
+        data: f.data, comp, method,
+        crc: crc32(f.data),
+        ...dosDateTime(f.date),
+      });
+    }
+
+    const chunks = [];
+    let offset = 0;
+
+    // ---- local file headers + payloads ----
+    for (const e of entries){
+      const lh = new DataView(new ArrayBuffer(30));
+      lh.setUint32(0, 0x04034b50, true);           // local header signature
+      lh.setUint16(4, 20, true);                   // version needed
+      lh.setUint16(6, 0x0800, true);               // flags: UTF-8 names
+      lh.setUint16(8, e.method, true);
+      lh.setUint16(10, e.dosTime, true);
+      lh.setUint16(12, e.dosDate, true);
+      lh.setUint32(14, e.crc, true);
+      lh.setUint32(18, e.comp.length, true);       // compressed size
+      lh.setUint32(22, e.data.length, true);       // uncompressed size
+      lh.setUint16(26, e.nameBytes.length, true);
+      lh.setUint16(28, 0, true);                   // extra field length
+      e.offset = offset;
+      chunks.push(lh.buffer, e.nameBytes, e.comp);
+      offset += 30 + e.nameBytes.length + e.comp.length;
+    }
+
+    // ---- central directory ----
+    const cdStart = offset;
+    for (const e of entries){
+      const ch = new DataView(new ArrayBuffer(46));
+      ch.setUint32(0, 0x02014b50, true);           // central dir signature
+      ch.setUint16(4, 20, true);                   // version made by
+      ch.setUint16(6, 20, true);                   // version needed
+      ch.setUint16(8, 0x0800, true);
+      ch.setUint16(10, e.method, true);
+      ch.setUint16(12, e.dosTime, true);
+      ch.setUint16(14, e.dosDate, true);
+      ch.setUint32(16, e.crc, true);
+      ch.setUint32(20, e.comp.length, true);
+      ch.setUint32(24, e.data.length, true);
+      ch.setUint16(28, e.nameBytes.length, true);  // remaining fields stay 0
+      ch.setUint32(42, e.offset, true);            // local header offset
+      chunks.push(ch.buffer, e.nameBytes);
+      offset += 46 + e.nameBytes.length;
+    }
+
+    // ---- end of central directory ----
+    const eocd = new DataView(new ArrayBuffer(22));
+    eocd.setUint32(0, 0x06054b50, true);
+    eocd.setUint16(8, entries.length, true);
+    eocd.setUint16(10, entries.length, true);
+    eocd.setUint32(12, offset - cdStart, true);    // central dir size
+    eocd.setUint32(16, cdStart, true);             // central dir offset
+    chunks.push(eocd.buffer);
+
+    return new Blob(chunks, {type: 'application/zip'});
+  }
+
+  return {build, crc32};
+})();
+
+/* ================================================================
+   MODULE: BackupManager
+   ----------------------------------------------------------------
+   Whole-library backup/restore.
+   Format: JSON {version, app, exportedAt, notes[], folders[]}
+   gzip-compressed with CompressionStream → "*.json.gz" (falls back to
+   plain "*.json" when the API is unavailable). Restore sniffs the
+   gzip magic bytes (0x1f 0x8b) so either file kind imports, and every
+   parse step is wrapped so a corrupted file produces a friendly error
+   instead of a crash.
+   ================================================================ */
+const BackupManager = {
+  async createBackup(notes, folders){
+    const payload = {
+      version: 1,
+      app: 'notevault',
+      exportedAt: new Date().toISOString(),
+      notes, folders,
+    };
+    const jsonBytes = TE.encode(JSON.stringify(payload));
+    if (typeof CompressionStream !== 'undefined'){
+      try {
+        const gz = await compressBytes(jsonBytes, 'gzip');
+        return {blob: new Blob([gz], {type: 'application/gzip'}),
+                name: 'notevault-backup-' + dateStamp() + '.json.gz',
+                rawSize: jsonBytes.length, size: gz.length};
+      } catch (e){ /* fall through to plain JSON */ }
+    }
+    return {blob: new Blob([jsonBytes], {type: 'application/json'}),
+            name: 'notevault-backup-' + dateStamp() + '.json',
+            rawSize: jsonBytes.length, size: jsonBytes.length};
+  },
+
+  /** ArrayBuffer (file contents) → parsed backup object. Throws with a readable message. */
+  async parseBackup(arrayBuffer){
+    let u8 = new Uint8Array(arrayBuffer);
+    if (u8.length > 2 && u8[0] === 0x1f && u8[1] === 0x8b){       // gzip magic
+      if (typeof DecompressionStream === 'undefined')
+        throw new Error('This browser cannot decompress .gz backups — import the plain .json instead');
+      u8 = await decompressBytes(u8, 'gzip');
+    }
+    let data;
+    try { data = JSON.parse(TD.decode(u8)); }
+    catch (e){ throw new Error('File is not valid JSON — it may be corrupted'); }
+    if (!data || typeof data !== 'object' || !Array.isArray(data.notes))
+      throw new Error('File is not a NoteVault backup (missing "notes" array)');
+    if (!Array.isArray(data.folders)) data.folders = [];
+    return data;
+  },
+};
+
+/* ================================================================
+   MODULE: LinkGraphRenderer
+   ----------------------------------------------------------------
+   Canvas force-directed layout of the wiki-link network.
+     · forces: spring along edges, pairwise repulsion, weak gravity
+     · repulsion uses a SPATIAL HASH GRID (only nodes in the 3×3
+       neighbouring cells repel), so a tick is O(n·k) not O(n²) —
+       this is what keeps 1000+ notes smooth
+     · simulation "cools": alpha decays each tick and the rAF loop
+       stops when movement is negligible (no idle CPU burn)
+     · interactions: wheel zoom (anchored at cursor), drag background
+       to pan, drag node to reposition, click node → open note,
+       hover → tooltip + neighbour highlight
+     · ghost nodes = wiki links whose target note doesn't exist yet
+   All colors are read from the CSS theme variables at render time,
+   so the graph re-skins itself when the theme toggles.
+   ================================================================ */
+class LinkGraphRenderer {
+  constructor(canvas, opts = {}){
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.onNodeClick = opts.onNodeClick || null;
+    this.tipEl = opts.tipEl || null;
+
+    this.nodes = [];             // {id, title, ghost, x, y, vx, vy, deg}
+    this.byId = new Map();
+    this.edges = [];             // {source, target} (node ids)
+    this.adj = new Map();        // id -> Set(neighbour ids)
+
+    this.t = {x: 0, y: 0, k: 1}; // view transform in CSS px
+    this.alpha = 0;              // simulation heat (0 = asleep)
+    this.raf = null;
+    this.hoverId = null;
+    this.currentId = null;       // note open in the editor → highlighted
+    this.drag = null;
+    this.dpr = Math.max(1, window.devicePixelRatio || 1);
+    this._fitted = false;
+
+    // physics constants
+    this.LINK_LEN = 95; this.SPRING = 0.04; this.REPULSE = 1700;
+    this.GRAVITY = 0.02; this.DAMP = 0.85; this.MAXV = 14; this.CELL = 150;
+
+    this.ro = new ResizeObserver(() => this.resize());
+    this.ro.observe(canvas.parentElement || canvas);
+    this._bindEvents();
+    this.resize();
+  }
+
+  /* ---------- data ---------- */
+
+  /** Replace the graph; positions of surviving nodes are preserved. */
+  setData(nodes, edges){
+    const old = this.byId;
+    this.nodes = nodes.map((n, i) => {
+      const prev = old.get(n.id);
+      if (prev) return Object.assign(prev, {title: n.title, ghost: !!n.ghost, deg: 0});
+      // deterministic golden-angle spiral spawn → decent initial spread
+      const r = 22 * Math.sqrt(i + 1), a = (i + 1) * 2.39996;
+      return {id: n.id, title: n.title, ghost: !!n.ghost,
+              x: r * Math.cos(a), y: r * Math.sin(a), vx: 0, vy: 0, deg: 0};
+    });
+    this.byId = new Map(this.nodes.map(n => [n.id, n]));
+    this.edges = edges.filter(e => this.byId.has(e.source) && this.byId.has(e.target));
+    this.adj = new Map();
+    for (const e of this.edges){
+      this.byId.get(e.source).deg++;
+      this.byId.get(e.target).deg++;
+      if (!this.adj.has(e.source)) this.adj.set(e.source, new Set());
+      if (!this.adj.has(e.target)) this.adj.set(e.target, new Set());
+      this.adj.get(e.source).add(e.target);
+      this.adj.get(e.target).add(e.source);
+    }
+    // warm start synchronously so the first paint is already untangled
+    this.alpha = 1;
+    for (let i = 0; i < 80 && this.alpha > 0.02; i++) this._tick();
+    if (!this._fitted && this.nodes.length){ this.fit(); this._fitted = true; }
+    this.kick(0.5);
+  }
+
+  setCurrent(id){ this.currentId = id; this.render(); }
+
+  /* ---------- simulation ---------- */
+
+  kick(alpha = 0.6){
+    this.alpha = Math.max(this.alpha, alpha);
+    if (!this.raf) this._loop();
+  }
+
+  _loop(){
+    this.raf = requestAnimationFrame(() => {
+      this._tick();
+      this.render();
+      if (this.alpha > 0.02) this._loop();
+      else this.raf = null;
+    });
+  }
+
+  _tick(){
+    const {nodes, edges, byId, alpha} = this;
+    if (!nodes.length) return;
+
+    // --- repulsion via spatial hash grid (3×3 neighbourhood) ---
+    const cell = this.CELL;
+    const grid = new Map();
+    for (const n of nodes){
+      const kx = Math.floor(n.x / cell), ky = Math.floor(n.y / cell);
+      const key = kx + ':' + ky;
+      let list = grid.get(key);
+      if (!list){ list = []; grid.set(key, list); }
+      list.push(n);
+    }
+    const maxD2 = cell * cell * 2.25;
+    for (const n of nodes){
+      const kx = Math.floor(n.x / cell), ky = Math.floor(n.y / cell);
+      for (let gx = kx - 1; gx <= kx + 1; gx++){
+        for (let gy = ky - 1; gy <= ky + 1; gy++){
+          const list = grid.get(gx + ':' + gy);
+          if (!list) continue;
+          for (const o of list){
+            if (o === n) continue;
+            let dx = n.x - o.x, dy = n.y - o.y;
+            let d2 = dx * dx + dy * dy;
+            if (d2 < 0.5){ dx = 0.5; dy = 0.5; d2 = 0.5; }   // unstick overlaps
+            if (d2 > maxD2) continue;
+            const f = (this.REPULSE / d2) * alpha;
+            const d = Math.sqrt(d2);
+            n.vx += (dx / d) * f;
+            n.vy += (dy / d) * f;
+          }
+        }
+      }
+    }
+
+    // --- springs along edges ---
+    for (const e of edges){
+      const a = byId.get(e.source), b = byId.get(e.target);
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const d = Math.sqrt(dx * dx + dy * dy) || 1;
+      const f = (d - this.LINK_LEN) * this.SPRING * alpha;
+      const ux = dx / d, uy = dy / d;
+      a.vx += ux * f; a.vy += uy * f;
+      b.vx -= ux * f; b.vy -= uy * f;
+    }
+
+    // --- weak gravity keeps disconnected clusters on screen ---
+    for (const n of nodes){
+      n.vx -= n.x * this.GRAVITY * alpha;
+      n.vy -= n.y * this.GRAVITY * alpha;
+    }
+
+    // --- integrate ---
+    const dragNode = this.drag && this.drag.mode === 'node' ? this.drag.node : null;
+    for (const n of nodes){
+      if (n === dragNode){ n.vx = 0; n.vy = 0; continue; }
+      n.vx = Math.max(-this.MAXV, Math.min(this.MAXV, n.vx * this.DAMP));
+      n.vy = Math.max(-this.MAXV, Math.min(this.MAXV, n.vy * this.DAMP));
+      n.x += n.vx; n.y += n.vy;
+    }
+    this.alpha *= 0.96;
+  }
+
+  /* ---------- rendering ---------- */
+
+  resize(){
+    const parent = this.canvas.parentElement;
+    if (!parent) return;
+    const w = parent.clientWidth, h = parent.clientHeight;
+    if (!w || !h) return;                          // hidden pane — skip
+    this.dpr = Math.max(1, window.devicePixelRatio || 1);
+    this.canvas.width = Math.round(w * this.dpr);
+    this.canvas.height = Math.round(h * this.dpr);
+    this.render();
+  }
+
+  _theme(){
+    const cs = getComputedStyle(document.documentElement);
+    const v = name => cs.getPropertyValue(name).trim();
+    return {accent: v('--accent') || '#7c6cf0', muted: v('--muted') || '#888',
+            border: v('--border') || '#ccc', text: v('--text') || '#222'};
+  }
+
+  render(){
+    const {ctx, canvas} = this;
+    const w = canvas.width / this.dpr, h = canvas.height / this.dpr;
+    if (!w || !h) return;
+    const th = this._theme();
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.translate(this.t.x, this.t.y);
+    ctx.scale(this.t.k, this.t.k);
+
+    const hoverSet = this.hoverId ? (this.adj.get(this.hoverId) || new Set()) : null;
+    const dimmed = id => hoverSet && id !== this.hoverId && !hoverSet.has(id);
+
+    // edges
+    ctx.lineWidth = Math.max(0.35, 1 / this.t.k);
+    for (const e of this.edges){
+      const a = this.byId.get(e.source), b = this.byId.get(e.target);
+      const dim = hoverSet && !(e.source === this.hoverId || e.target === this.hoverId);
+      ctx.strokeStyle = th.border;
+      ctx.globalAlpha = dim ? 0.15 : 0.8;
+      const ghost = a.ghost || b.ghost;
+      ctx.setLineDash(ghost ? [4 / this.t.k, 4 / this.t.k] : []);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    // nodes
+    const showAllLabels = this.t.k >= 0.55 || this.nodes.length <= 60;
+    for (const n of this.nodes){
+      const r = n.ghost ? 4 : 4.5 + Math.min(9, Math.sqrt(n.deg) * 2);
+      ctx.globalAlpha = dimmed(n.id) ? 0.22 : 1;
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+      if (n.ghost){
+        ctx.strokeStyle = th.muted;
+        ctx.lineWidth = 1.2 / this.t.k;
+        ctx.setLineDash([3 / this.t.k, 3 / this.t.k]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else {
+        ctx.fillStyle = th.accent;
+        ctx.fill();
+      }
+      if (n.id === this.currentId){                // ring marks the open note
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, r + 3.5 / this.t.k, 0, Math.PI * 2);
+        ctx.strokeStyle = th.accent;
+        ctx.lineWidth = 1.6 / this.t.k;
+        ctx.stroke();
+      }
+      if (showAllLabels || n.id === this.hoverId || n.id === this.currentId){
+        ctx.globalAlpha = dimmed(n.id) ? 0.25 : 0.95;
+        ctx.fillStyle = n.ghost ? th.muted : th.text;
+        ctx.font = (11 / this.t.k) + 'px sans-serif';
+        ctx.textAlign = 'center';
+        const label = n.title.length > 18 ? n.title.slice(0, 17) + '…' : n.title;
+        ctx.fillText(label, n.x, n.y + r + 12 / this.t.k);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** Fit the whole graph into the viewport. */
+  fit(){
+    if (!this.nodes.length) return;
+    const w = this.canvas.width / this.dpr, h = this.canvas.height / this.dpr;
+    let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+    for (const n of this.nodes){
+      minX = Math.min(minX, n.x); maxX = Math.max(maxX, n.x);
+      minY = Math.min(minY, n.y); maxY = Math.max(maxY, n.y);
+    }
+    const bw = Math.max(60, maxX - minX + 120), bh = Math.max(60, maxY - minY + 120);
+    const k = Math.min(1.6, Math.min(w / bw, h / bh));
+    this.t.k = k;
+    this.t.x = w / 2 - ((minX + maxX) / 2) * k;
+    this.t.y = h / 2 - ((minY + maxY) / 2) * k;
+    this.render();
+  }
+
+  /* ---------- interaction ---------- */
+
+  _world(e){
+    const rect = this.canvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+    return {sx, sy, x: (sx - this.t.x) / this.t.k, y: (sy - this.t.y) / this.t.k};
+  }
+
+  _hit(wx, wy){
+    for (let i = this.nodes.length - 1; i >= 0; i--){
+      const n = this.nodes[i];
+      const r = (n.ghost ? 4 : 4.5 + Math.min(9, Math.sqrt(n.deg) * 2)) + 4 / this.t.k;
+      const dx = wx - n.x, dy = wy - n.y;
+      if (dx * dx + dy * dy <= r * r) return n;
+    }
+    return null;
+  }
+
+  _bindEvents(){
+    const c = this.canvas;
+
+    c.addEventListener('wheel', e => {
+      e.preventDefault();
+      const {sx, sy} = this._world(e);
+      const k2 = Math.min(5, Math.max(0.08, this.t.k * Math.exp(-e.deltaY * 0.0016)));
+      // keep the point under the cursor stationary while zooming
+      this.t.x = sx - ((sx - this.t.x) / this.t.k) * k2;
+      this.t.y = sy - ((sy - this.t.y) / this.t.k) * k2;
+      this.t.k = k2;
+      this.render();
+    }, {passive: false});
+
+    c.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      try { c.setPointerCapture(e.pointerId); } catch (err){ /* no active pointer (synthetic event) */ }
+      const p = this._world(e);
+      const n = this._hit(p.x, p.y);
+      this.drag = n
+        ? {mode: 'node', node: n, moved: false, sx: p.sx, sy: p.sy}
+        : {mode: 'pan', sx: p.sx, sy: p.sy, tx: this.t.x, ty: this.t.y, moved: false};
+      if (n) this.kick(0.3);
+      c.classList.add('grabbing');
+    });
+
+    c.addEventListener('pointermove', e => {
+      const p = this._world(e);
+      if (this.drag){
+        const moved = Math.hypot(p.sx - this.drag.sx, p.sy - this.drag.sy) > 4;
+        if (moved) this.drag.moved = true;
+        if (this.drag.mode === 'node'){
+          this.drag.node.x = p.x; this.drag.node.y = p.y;
+          this.kick(0.25);
+        } else {
+          this.t.x = this.drag.tx + (p.sx - this.drag.sx);
+          this.t.y = this.drag.ty + (p.sy - this.drag.sy);
+          this.render();
+        }
+        return;
+      }
+      // hover highlight + tooltip
+      const n = this._hit(p.x, p.y);
+      const id = n ? n.id : null;
+      if (id !== this.hoverId){
+        this.hoverId = id;
+        this.render();
+      }
+      c.style.cursor = n ? 'pointer' : 'grab';
+      if (this.tipEl){
+        if (n){
+          this.tipEl.hidden = false;
+          this.tipEl.textContent = n.title + (n.ghost ? '  (not created yet)' : '');
+          this.tipEl.style.left = (p.sx + 14) + 'px';
+          this.tipEl.style.top = (p.sy + 10) + 'px';
+        } else this.tipEl.hidden = true;
+      }
+    });
+
+    const finish = e => {
+      if (!this.drag) return;
+      const wasClick = !this.drag.moved;
+      const node = this.drag.mode === 'node' ? this.drag.node : null;
+      this.drag = null;
+      c.classList.remove('grabbing');
+      if (wasClick && node && this.onNodeClick) this.onNodeClick(node.id, node);
+    };
+    c.addEventListener('pointerup', finish);
+    c.addEventListener('pointercancel', () => { this.drag = null; c.classList.remove('grabbing'); });
+    c.addEventListener('pointerleave', () => {
+      this.hoverId = null;
+      if (this.tipEl) this.tipEl.hidden = true;
+      this.render();
+    });
+  }
+}
+
+/* ================================================================
+   MODULE: Modals — small promise-based dialog helpers
+   (prompt / confirm / choice). Esc or backdrop click cancels.
+   ================================================================ */
+function _modal(build){
+  return new Promise(resolve => {
+    let closed = false;
+    const close = v => {
+      if (closed) return;
+      closed = true;
+      document.removeEventListener('keydown', onKey, true);
+      root.remove();
+      resolve(v);
+    };
+    const onKey = e => { if (e.key === 'Escape'){ e.stopPropagation(); close(build.cancelValue); } };
+    const root = el('div', {class: 'backdrop',
+      onclick: e => { if (e.target === root) close(build.cancelValue); }});
+    root.append(build.render(close));
+    document.addEventListener('keydown', onKey, true);
+    $('#modalRoot').append(root);
+    if (build.focus) build.focus();
+  });
+}
+
+/** Text input dialog → string | null. */
+function promptModal(title, {label = '', value = '', okText = 'OK'} = {}){
+  let input;
+  return _modal({
+    cancelValue: null,
+    render(close){
+      input = el('input', {type: 'text', value});
+      input.addEventListener('keydown', e => {
+        if (e.key === 'Enter') close(input.value.trim() || null);
+      });
+      return el('div', {class: 'modal'},
+        el('h3', {}, title),
+        label ? el('div', {class: 'm-body'}, label) : null,
+        input,
+        el('div', {class: 'm-btns'},
+          el('button', {class: 'btn', onclick: () => close(null)}, 'Cancel'),
+          el('button', {class: 'btn primary', onclick: () => close(input.value.trim() || null)}, okText)));
+    },
+    focus(){ input.focus(); input.select(); },
+  });
+}
+
+/** Yes/no dialog → boolean. */
+function confirmModal(title, msg, {okText = 'OK', danger = false} = {}){
+  let okBtn;
+  return _modal({
+    cancelValue: false,
+    render(close){
+      okBtn = el('button', {class: 'btn primary' + (danger ? ' danger' : ''),
+                            onclick: () => close(true)}, okText);
+      return el('div', {class: 'modal'},
+        el('h3', {}, title),
+        el('div', {class: 'm-body'}, msg),
+        el('div', {class: 'm-btns'},
+          el('button', {class: 'btn', onclick: () => close(false)}, 'Cancel'),
+          okBtn));
+    },
+    focus(){ okBtn.focus(); },
+  });
+}
+
+/** Pick-one dialog → chosen value | null. */
+function choiceModal(title, msg, choices){
+  return _modal({
+    cancelValue: null,
+    render(close){
+      return el('div', {class: 'modal'},
+        el('h3', {}, title),
+        el('div', {class: 'm-body'}, msg),
+        el('div', {class: 'm-list'},
+          choices.map(c => el('button',
+            {style: c.danger ? 'color:var(--danger);border-color:var(--danger)' : null,
+             onclick: () => close(c.value)}, c.label))),
+        el('div', {class: 'm-btns'},
+          el('button', {class: 'btn', onclick: () => close(null)}, 'Cancel')));
+    },
+  });
+}
+
+/* ================================================================
+   MODULE: App — state, record validation, boot sequence
+   ================================================================ */
+function readJson(key, fallback){
+  try { const v = JSON.parse(localStorage.getItem(key)); return v === null || v === undefined ? fallback : v; }
+  catch (e){ return fallback; }
+}
+function writeJson(key, v){ try { localStorage.setItem(key, JSON.stringify(v)); } catch (e){} }
+
+const state = {
+  fs: null,
+  notes: new Map(),            // id -> Note (in-memory working set)
+  folders: new Map(),          // id -> Folder
+  corrupt: [],                 // quarantined invalid records (never deleted)
+  currentId: null,
+  titleBefore: null,           // title at focus time (rename detection)
+  selTags: new Set(),          // sidebar tag filter (AND)
+  collapsed: new Set(readJson('nv.collapsed', [])),
+  linksOf: new Map(),          // noteId -> [target titles, lowercased]
+  backlinks: new Map(),        // titleLower -> Set(source noteIds)
+  titleMap: new Map(),         // titleLower -> noteId (oldest note wins)
+  graphDirty: true,
+  _pending: null,              // {note, dirty} awaiting debounced persist
+};
+const search = new SearchIndexEngine();
+let graph = null;
+const curNote = () => state.notes.get(state.currentId) || null;
+const isMobile = () => matchMedia('(max-width: 920px)').matches;
+
+/**
+ * Schema-validate a raw IndexedDB record. Returns a normalized Note or
+ * null (→ quarantined). Coerces what it safely can; never throws.
+ */
+function validateNote(raw){
+  if (!raw || typeof raw !== 'object') return null;
+  if (typeof raw.id !== 'string' || !raw.id) return null;
+  if (typeof raw.content !== 'string') return null;
+  return {
+    id: raw.id,
+    title: typeof raw.title === 'string' ? raw.title : 'Untitled',
+    content: raw.content,
+    folderId: typeof raw.folderId === 'string' ? raw.folderId : null,
+    tags: Array.isArray(raw.tags) ? raw.tags.filter(t => typeof t === 'string').slice(0, 50) : [],
+    created: Number.isFinite(raw.created) ? raw.created : Date.now(),
+    modified: Number.isFinite(raw.modified) ? raw.modified : Date.now(),
+  };
+}
+function validateFolder(raw){
+  if (!raw || typeof raw !== 'object') return null;
+  if (typeof raw.id !== 'string' || !raw.id) return null;
+  return {
+    id: raw.id,
+    name: typeof raw.name === 'string' && raw.name.trim() ? raw.name : 'Untitled folder',
+    parentId: typeof raw.parentId === 'string' ? raw.parentId : null,
+    order: Number.isFinite(raw.order) ? raw.order : 0,
+  };
+}
+
+async function boot(){
+  applyTheme(readJson('nv.theme', null) ||
+             (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+
+  // ---- open persistence layer (fatal if unavailable) ----
+  try {
+    state.fs = await new IndexDBFileSystem().open();
+  } catch (e){
+    document.body.innerHTML =
+      '<div class="fatal"><h3>NoteVault cannot start</h3><p>IndexedDB is unavailable: ' +
+      escapeHtml(e.message) + '</p><p>Private-browsing windows sometimes block storage — try a normal window.</p></div>';
+    return;
+  }
+
+  // ---- load + validate the whole library into memory ----
+  let rawNotes = [], rawFolders = [];
+  try {
+    [rawNotes, rawFolders] = await Promise.all([state.fs.getAll('notes'), state.fs.getAll('folders')]);
+  } catch (e){
+    toast('Failed reading library: ' + e.message, 'error');
+  }
+  for (const raw of rawFolders){
+    const f = validateFolder(raw);
+    if (f) state.folders.set(f.id, f); else state.corrupt.push({store: 'folders', raw});
+  }
+  for (const raw of rawNotes){
+    const n = validateNote(raw);
+    if (n) state.notes.set(n.id, n); else state.corrupt.push({store: 'notes', raw});
+  }
+  // orphan rescue: references to missing folders fall back to root
+  for (const f of state.folders.values()) if (f.parentId && !state.folders.has(f.parentId)) f.parentId = null;
+  for (const n of state.notes.values()) if (n.folderId && !state.folders.has(n.folderId)) n.folderId = null;
+
+  if (!state.notes.size && !state.folders.size) await seedWelcome();
+
+  // ---- derived structures: search index + link graph ----
+  const t0 = performance.now();
+  search.buildAll(state.notes.values());
+  console.log('[NoteVault] indexed ' + state.notes.size + ' notes in ' +
+              (performance.now() - t0).toFixed(1) + ' ms');
+  rebuildLinks();
+
+  graph = new LinkGraphRenderer($('#graphCanvas'),
+    {onNodeClick: onGraphNodeClick, tipEl: $('#graphTip')});
+
+  wireEvents();
+  renderTree(); renderTags(); renderCorruptBanner();
+  applyViewMode(localStorage.getItem('nv.view') || 'split');
+
+  const last = localStorage.getItem('nv.lastNote');
+  if (last && state.notes.has(last)) openNote(last);
+  else {
+    const first = [...state.notes.values()].sort((a, b) => b.modified - a.modified)[0];
+    if (first) openNote(first.id); else showEmpty();
+  }
+  if (state.corrupt.length)
+    toast(state.corrupt.length + ' corrupted record(s) were skipped — see the sidebar warning', 'warn', 6500);
+}
+
+/** First-run sample content so every feature is visible immediately. */
+async function seedWelcome(){
+  const now = Date.now();
+  const fGuides = {id: uid(), name: 'Guides', parentId: null, order: 0};
+  const mk = (title, folderId, tags, lines, dt) => ({
+    id: uid(), title, folderId, tags, content: lines.join('\n'),
+    created: now - dt, modified: now - dt,
+  });
+  const welcome = mk('Welcome', fGuides.id, ['guide'], [
+    '# Welcome to NoteVault 👋',
+    '',
+    'Everything here lives **only in your browser** — notes persist in IndexedDB. No cloud, no server, fully offline.',
+    '',
+    '## The basics',
+    '- Click **New Note** to create a note, **New Folder** for folders',
+    '- Link notes with double brackets: [[Markdown Guide]]',
+    '- The right panel lists **backlinks** — every note that references this one',
+    '- Open the **Graph** tab to see your link network',
+    '- `Ctrl+K` jumps to search — 中文搜索也支持，试试 [[中文示例]]',
+    '',
+    '## Organizing',
+    '- Drag notes into folders; drag folders to nest or reorder them',
+    '- Add tags above the editor, then filter by tag in the left sidebar',
+    '- Everything auto-saves as you type (watch the toolbar status)',
+    '',
+    '## Safety net',
+    '- The Backup menu (top right) saves your whole library as one compressed file — and restores it',
+    '- The Export menu gives you Markdown files or a printable PDF',
+    '',
+    '> Tip: a [[link to a missing note]] renders grey — click it to create that note.',
+  ], 3000);
+  const guide = mk('Markdown Guide', fGuides.id, ['guide', 'markdown'], [
+    '# Markdown Guide',
+    '',
+    'Back to [[Welcome]].',
+    '',
+    '## Text',
+    '**bold** · *italic* · ~~strikethrough~~ · `inline code` · [external link](https://example.com)',
+    '',
+    '## Lists',
+    '1. Ordered item',
+    '2. Another one',
+    '   - Nested bullet',
+    '   - One more',
+    '',
+    '- [x] Task that is done',
+    '- [ ] Task still pending',
+    '',
+    '## Table',
+    '| Feature | Status |',
+    '|---|---|',
+    '| Backlinks | ✅ |',
+    '| Graph view | ✅ |',
+    '| Fuzzy search | ✅ |',
+    '',
+    '## Code',
+    '```js',
+    "const vault = 'offline first';",
+    'console.log(vault);',
+    '```',
+    '',
+    '## Quote',
+    '> Knowledge compounds when notes are linked.',
+  ], 2000);
+  const cn = mk('中文示例', null, ['示例'], [
+    '# 中文示例',
+    '',
+    'NoteVault 完整支持中文：全文搜索采用二元分词（bigram），搜索「知识」「搜索引擎」等词都能准确命中。',
+    '',
+    '## 想法收集',
+    '- 阅读自我成长、心理疗愈类书籍时，把感悟记录在这里',
+    '- 用 [[Welcome]] 这样的双链把想法串联成网络',
+    '- 给笔记加上标签，在左侧按标签筛选',
+    '',
+    '在顶部搜索框输入「中文」试试看。',
+  ], 1000);
+  state.folders.set(fGuides.id, fGuides);
+  for (const n of [welcome, guide, cn]) state.notes.set(n.id, n);
+  try {
+    await state.fs.bulkPut('folders', [fGuides]);
+    await state.fs.bulkPut('notes', [welcome, guide, cn]);
+  } catch (e){ toast('Could not write sample notes: ' + e.message, 'error'); }
+}
+
+/* ================================================================
+   MODULE: link maps — the bidirectional-link model
+   ----------------------------------------------------------------
+   linksOf   : noteId → outgoing wiki-link targets (lowercased titles)
+   backlinks : titleLower → set of noteIds referencing that title
+   titleMap  : titleLower → noteId (oldest note claims the title)
+   Content edits update ONE linksOf entry then re-derive backlinks
+   (cheap); title changes / create / delete / import do a full rebuild.
+   ================================================================ */
+function rebuildTitleMap(){
+  state.titleMap.clear();
+  const sorted = [...state.notes.values()].sort((a, b) => a.created - b.created);
+  for (const n of sorted){
+    const k = n.title.trim().toLowerCase();
+    if (k && !state.titleMap.has(k)) state.titleMap.set(k, n.id);
+  }
+}
+function rebuildBacklinks(){
+  state.backlinks.clear();
+  for (const [id, targets] of state.linksOf){
+    for (const t of targets){
+      let s = state.backlinks.get(t);
+      if (!s){ s = new Set(); state.backlinks.set(t, s); }
+      s.add(id);
+    }
+  }
+}
+function rebuildLinks(){
+  state.linksOf.clear();
+  for (const n of state.notes.values()){
+    try {
+      state.linksOf.set(n.id, [...new Set(
+        MarkdownParser.extractWikiLinks(n.content).map(t => t.toLowerCase()))]);
+    } catch (e){ state.linksOf.set(n.id, []); }
+  }
+  rebuildTitleMap();
+  rebuildBacklinks();
+  state.graphDirty = true;
+}
+function updateNoteLinks(note){
+  try {
+    state.linksOf.set(note.id, [...new Set(
+      MarkdownParser.extractWikiLinks(note.content).map(t => t.toLowerCase()))]);
+  } catch (e){}
+  rebuildBacklinks();
+  state.graphDirty = true;
+}
+const resolveTitle = t => state.titleMap.get(String(t).trim().toLowerCase()) || null;
+
+/* ---------- folder helpers ---------- */
+function childFolders(pid){
+  return [...state.folders.values()]
+    .filter(f => f.parentId === pid)
+    .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
+}
+function notesInFolder(fid){
+  return [...state.notes.values()]
+    .filter(n => n.folderId === fid)
+    .sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+}
+/** Is `candidateId` inside the subtree rooted at `ancestorId`? */
+function isDescendant(candidateId, ancestorId){
+  let cur = state.folders.get(candidateId);
+  const seen = new Set();
+  while (cur){
+    if (cur.id === ancestorId) return true;
+    if (seen.has(cur.id)) return false;            // cycle guard
+    seen.add(cur.id);
+    cur = cur.parentId ? state.folders.get(cur.parentId) : null;
+  }
+  return false;
+}
+function folderPathParts(fid){
+  const parts = [];
+  let cur = fid ? state.folders.get(fid) : null;
+  const seen = new Set();
+  while (cur && !seen.has(cur.id)){
+    parts.unshift(cur.name);
+    seen.add(cur.id);
+    cur = cur.parentId ? state.folders.get(cur.parentId) : null;
+  }
+  return parts;
+}
+
+/* ================================================================
+   MODULE: file tree — render + drag-drop (move notes, nest/sort folders)
+   ================================================================ */
+function persistCollapsed(){ writeJson('nv.collapsed', [...state.collapsed]); }
+function toggleCollapsed(id){
+  if (state.collapsed.has(id)) state.collapsed.delete(id);
+  else state.collapsed.add(id);
+  persistCollapsed();
+  renderTree();
+}
+
+function renderTree(){
+  const tree = $('#tree');
+  tree.textContent = '';
+  renderFilterBar();
+
+  // tag filter active → flat filtered list instead of the hierarchy
+  if (state.selTags.size){
+    const matches = [...state.notes.values()]
+      .filter(noteMatchesTagFilter)
+      .sort((a, b) => b.modified - a.modified);
+    if (!matches.length)
+      tree.append(el('div', {class: 'tag-empty'}, 'No notes match the selected tags.'));
+    for (const n of matches) tree.append(noteRow(n, {showPath: true}));
+    return;
+  }
+
+  const build = (pid, container) => {
+    for (const f of childFolders(pid)){
+      const {wrap, children} = folderRow(f);
+      container.append(wrap);
+      if (!state.collapsed.has(f.id)){
+        build(f.id, children);
+        for (const n of notesInFolder(f.id)) children.append(noteRow(n));
+      }
+    }
+  };
+  build(null, tree);
+  for (const n of notesInFolder(null)) tree.append(noteRow(n));
+}
+
+function folderRow(f){
+  const open = !state.collapsed.has(f.id);
+  const row = el('div', {class: 'row frow', draggable: 'true', dataset: {folderId: f.id}},
+    el('span', {class: 'caret' + (open ? ' open' : '')}, icon('chev')),
+    el('span', {class: 'ric'}, icon('folder')),
+    el('span', {class: 'row-label', title: f.name}, f.name),
+    el('span', {class: 'row-count'}, String(notesInFolder(f.id).length)),
+    el('span', {class: 'row-actions'},
+      el('button', {title: 'New note here',
+        onclick: e => { e.stopPropagation(); createNote(f.id); }}, icon('plus')),
+      el('button', {title: 'Rename folder',
+        onclick: e => { e.stopPropagation(); renameFolder(f.id); }}, icon('pencil')),
+      el('button', {title: 'Delete folder',
+        onclick: e => { e.stopPropagation(); deleteFolder(f.id); }}, icon('trash'))));
+  row.addEventListener('click', () => toggleCollapsed(f.id));
+  attachFolderDnD(row, f);
+  const children = el('div', {class: 'tree-children'});
+  return {wrap: el('div', {}, row, children), children};
+}
+
+function noteRow(n, opts = {}){
+  const row = el('div', {class: 'row nrow' + (n.id === state.currentId ? ' active' : ''),
+                         draggable: 'true', dataset: {noteId: n.id}},
+    el('span', {class: 'caret'}, ''),
+    el('span', {class: 'ric'}, icon('doc')),
+    el('span', {class: 'row-label', title: n.title}, n.title || 'Untitled'),
+    el('span', {class: 'row-actions'},
+      el('button', {title: 'Move to folder…',
+        onclick: e => { e.stopPropagation(); moveNoteDialog(n.id); }}, icon('arrow')),
+      el('button', {title: 'Delete note',
+        onclick: e => { e.stopPropagation(); deleteNote(n.id); }}, icon('trash'))));
+  if (opts.showPath){
+    const p = folderPathParts(n.folderId).join(' / ');
+    if (p) row.append(el('span', {class: 'row-count'}, p));
+  }
+  row.addEventListener('click', () => { openNote(n.id); if (isMobile()) setPane('editor'); });
+  row.addEventListener('dragstart', e => {
+    e.dataTransfer.setData('text/nv-note', n.id);
+    e.dataTransfer.effectAllowed = 'move';
+    row.classList.add('dragging');
+  });
+  row.addEventListener('dragend', () => row.classList.remove('dragging'));
+  return row;
+}
+
+/** Folder rows accept drops: notes drop INTO; folders drop before/after
+    (top/bottom quarter = reorder) or into (middle = nest). */
+function attachFolderDnD(row, f){
+  row.addEventListener('dragstart', e => {
+    e.stopPropagation();
+    e.dataTransfer.setData('text/nv-folder', f.id);
+    e.dataTransfer.effectAllowed = 'move';
+    row.classList.add('dragging');
+  });
+  row.addEventListener('dragend', () => row.classList.remove('dragging'));
+  row.addEventListener('dragover', e => {
+    const types = [...e.dataTransfer.types];
+    const hasNote = types.includes('text/nv-note'), hasFolder = types.includes('text/nv-folder');
+    if (!hasNote && !hasFolder) return;
+    e.preventDefault(); e.stopPropagation();
+    e.dataTransfer.dropEffect = 'move';
+    row.classList.remove('drop-into', 'drop-before', 'drop-after');
+    if (hasFolder){
+      const r = row.getBoundingClientRect(), y = e.clientY - r.top;
+      if (y < r.height * 0.25) row.classList.add('drop-before');
+      else if (y > r.height * 0.75) row.classList.add('drop-after');
+      else row.classList.add('drop-into');
+    } else row.classList.add('drop-into');
+  });
+  row.addEventListener('dragleave', () =>
+    row.classList.remove('drop-into', 'drop-before', 'drop-after'));
+  row.addEventListener('drop', async e => {
+    e.preventDefault(); e.stopPropagation();
+    const zone = row.classList.contains('drop-before') ? 'before'
+               : row.classList.contains('drop-after')  ? 'after' : 'into';
+    row.classList.remove('drop-into', 'drop-before', 'drop-after');
+    const nid = e.dataTransfer.getData('text/nv-note');
+    const fid = e.dataTransfer.getData('text/nv-folder');
+    if (nid) await moveNote(nid, f.id);
+    else if (fid) await moveFolder(fid, f.id, zone);
+  });
+}
+
+/** Dropping on empty tree background = move to root. */
+function wireTreeRootDnD(){
+  const tree = $('#tree');
+  tree.addEventListener('dragover', e => {
+    const types = [...e.dataTransfer.types];
+    if (!types.includes('text/nv-note') && !types.includes('text/nv-folder')) return;
+    e.preventDefault();
+    tree.classList.toggle('drop-root', e.target === tree);
+  });
+  tree.addEventListener('dragleave', e => {
+    if (!tree.contains(e.relatedTarget)) tree.classList.remove('drop-root');
+  });
+  tree.addEventListener('drop', async e => {
+    e.preventDefault();
+    tree.classList.remove('drop-root');
+    if (e.target !== tree) return;                 // row drops handle themselves
+    const nid = e.dataTransfer.getData('text/nv-note');
+    const fid = e.dataTransfer.getData('text/nv-folder');
+    if (nid) await moveNote(nid, null);
+    else if (fid){
+      const f = state.folders.get(fid);
+      if (f){ f.parentId = null; f.order = childFolders(null).length; await state.fs.putFolder(f); renderTree(); }
+    }
+  });
+}
+
+/* ---------- folder operations ---------- */
+async function createFolder(){
+  const name = await promptModal('New folder', {label: 'Folder name', okText: 'Create'});
+  if (!name) return;
+  const f = {id: uid(), name, parentId: null, order: childFolders(null).length};
+  state.folders.set(f.id, f);
+  try { await state.fs.putFolder(f); } catch (e){ toast('Save failed: ' + e.message, 'error'); }
+  renderTree();
+}
+async function renameFolder(id){
+  const f = state.folders.get(id);
+  if (!f) return;
+  const name = await promptModal('Rename folder', {value: f.name, okText: 'Rename'});
+  if (!name || name === f.name) return;
+  f.name = name;
+  try { await state.fs.putFolder(f); } catch (e){ toast('Save failed: ' + e.message, 'error'); }
+  renderTree(); renderNoteMeta();
+}
+async function deleteFolder(id){
+  const f = state.folders.get(id);
+  if (!f) return;
+  const ok = await confirmModal('Delete folder',
+    'Delete folder "' + f.name + '"? Its notes and subfolders move up one level — no notes are deleted.',
+    {danger: true, okText: 'Delete folder'});
+  if (!ok) return;
+  const movedF = [], movedN = [];
+  for (const c of state.folders.values()) if (c.parentId === id){ c.parentId = f.parentId; movedF.push(c); }
+  for (const n of state.notes.values())   if (n.folderId === id){ n.folderId = f.parentId; movedN.push(n); }
+  state.folders.delete(id);
+  state.collapsed.delete(id); persistCollapsed();
+  try {
+    if (movedF.length) await state.fs.bulkPut('folders', movedF);
+    if (movedN.length) await state.fs.bulkPut('notes', movedN);
+    await state.fs.deleteFolder(id);
+  } catch (e){ toast('Delete failed: ' + e.message, 'error'); }
+  renderTree(); renderNoteMeta();
+  toast('Folder deleted — contents moved up', 'success', 2200);
+}
+async function moveFolder(dragId, targetId, zone){
+  if (dragId === targetId) return;
+  if (isDescendant(targetId, dragId)){
+    toast('Cannot move a folder into its own subfolder', 'warn');
+    return;
+  }
+  const f = state.folders.get(dragId), t = state.folders.get(targetId);
+  if (!f || !t) return;
+  try {
+    if (zone === 'into'){
+      const ord = childFolders(targetId).length;
+      f.parentId = targetId; f.order = ord;
+      await state.fs.putFolder(f);
+    } else {
+      f.parentId = t.parentId;
+      const sibs = childFolders(t.parentId).filter(x => x.id !== dragId);
+      let idx = sibs.findIndex(x => x.id === targetId);
+      if (zone === 'after') idx++;
+      sibs.splice(idx, 0, f);
+      sibs.forEach((x, i) => { x.order = i; });
+      await state.fs.bulkPut('folders', sibs);
+    }
+  } catch (e){ toast('Move failed: ' + e.message, 'error'); }
+  renderTree();
+}
+
+/* ---------- note operations ---------- */
+async function createNote(folderId = null, title = ''){
+  const now = Date.now();
+  const n = {id: uid(), title, content: '', folderId, tags: [], created: now, modified: now};
+  state.notes.set(n.id, n);
+  try { await state.fs.putNote(n); } catch (e){ toast('Save failed: ' + e.message, 'error'); }
+  search.addOrUpdate(n);
+  rebuildLinks();
+  renderTree();
+  openNote(n.id);
+  if (isMobile()) setPane('editor');
+  $('#noteTitle').focus();
+  return n;
+}
+async function deleteNote(id){
+  const n = state.notes.get(id);
+  if (!n) return;
+  const ok = await confirmModal('Delete note',
+    'Delete "' + (n.title || 'Untitled') + '" permanently? This cannot be undone.',
+    {danger: true, okText: 'Delete'});
+  if (!ok) return;
+  if (state._pending && state._pending.note.id === id){ autosave.cancel(); state._pending = null; }
+  state.notes.delete(id);
+  try { await state.fs.deleteNote(id); } catch (e){ toast('Delete failed: ' + e.message, 'error'); }
+  search.remove(id);
+  state.linksOf.delete(id);
+  rebuildLinks();
+  if (state.currentId === id){
+    state.currentId = null;
+    const next = [...state.notes.values()].sort((a, b) => b.modified - a.modified)[0];
+    if (next) openNote(next.id); else showEmpty();
+  }
+  renderTree(); renderTags(); refreshGraphIfVisible(); renderBacklinks();
+  toast('Note deleted', 'success', 1800);
+}
+async function moveNote(noteId, folderId){
+  const n = state.notes.get(noteId);
+  if (!n || n.folderId === folderId) return;
+  n.folderId = folderId;
+  n.modified = Date.now();
+  try { await state.fs.putNote(n); } catch (e){ toast('Move failed: ' + e.message, 'error'); }
+  renderTree(); renderNoteMeta();
+  const dest = folderId ? '"' + (state.folders.get(folderId) || {}).name + '"' : 'root';
+  toast('Moved to ' + dest, 'success', 1600);
+}
+async function moveNoteDialog(noteId){
+  const n = state.notes.get(noteId);
+  if (!n) return;
+  const choices = [{label: 'Root (no folder)', value: '__root__'}];
+  const walk = (pid, depth) => {
+    for (const f of childFolders(pid)){
+      choices.push({label: '·  '.repeat(depth) + f.name, value: f.id});
+      walk(f.id, depth + 1);
+    }
+  };
+  walk(null, 0);
+  const v = await choiceModal('Move note', 'Move "' + (n.title || 'Untitled') + '" to:', choices);
+  if (v === null) return;
+  await moveNote(noteId, v === '__root__' ? null : v);
+}
+
+/* ================================================================
+   MODULE: editor — open/render, DEBOUNCED AUTOSAVE, title renames
+   ----------------------------------------------------------------
+   Typing mutates the in-memory note instantly (preview stays live);
+   the IndexedDB write + search-index update fire 800 ms after the
+   last keystroke. flush() guarantees durability on: note switch,
+   Ctrl+S, tab hidden, page hide.
+   ================================================================ */
+const autosave = debounce(() => { persistPending(); }, 800);
+
+function scheduleAutosave(dirty = {}){
+  const n = curNote();
+  if (!n) return;
+  if (!state._pending || state._pending.note.id !== n.id)
+    state._pending = {note: n, dirty: {}};
+  Object.assign(state._pending.dirty, dirty);
+  setSaveStatus('unsaved');
+  autosave();
+}
+
+async function persistPending(){
+  const p = state._pending;
+  if (!p) return;
+  state._pending = null;
+  const n = p.note;
+  if (!state.notes.has(n.id)) return;              // was deleted meanwhile
+  n.modified = Date.now();
+  setSaveStatus('saving');
+  try { await state.fs.putNote(n); }
+  catch (e){ setSaveStatus('error'); toast('Save failed: ' + e.message, 'error'); return; }
+  search.addOrUpdate(n);                           // incremental index update
+  updateNoteLinks(n);                              // incremental link update
+  if (p.dirty.tree){ rebuildLinks(); renderTree(); }
+  if (p.dirty.tags) renderTags();
+  if (state.currentId === n.id){ renderBacklinks(); renderNoteMeta(); }
+  refreshGraphIfVisible();
+  setSaveStatus('saved');
+}
+
+function setSaveStatus(s){
+  const elp = $('#saveStatus');
+  elp.textContent = {saved: 'Saved ✓', saving: 'Saving…', unsaved: 'Unsaved…', error: 'Save failed!'}[s] || s;
+  elp.classList.toggle('busy', s === 'saving' || s === 'unsaved');
+}
+
+function openNote(id){
+  const n = state.notes.get(id);
+  if (!n) return;
+  autosave.flush();                                // persist the previous note first
+  state.currentId = id;
+  localStorage.setItem('nv.lastNote', id);
+  $('#emptyState').hidden = true;
+  $('#editorWrap').hidden = false;
+  $('#noteTitle').value = n.title;
+  state.titleBefore = n.title;
+  $('#mdInput').value = n.content;
+  renderNoteMeta(); renderTagChips(); renderPreview(); updateWordCount();
+  setSaveStatus('saved');
+  renderTree();
+  renderBacklinks();
+  if (graph){ graph.setCurrent(id); }
+  refreshGraphIfVisible();
+}
+function showEmpty(){
+  state.currentId = null;
+  $('#editorWrap').hidden = true;
+  $('#emptyState').hidden = false;
+  renderBacklinks();
+}
+
+function renderNoteMeta(){
+  const n = curNote();
+  if (!n) return;
+  const path = folderPathParts(n.folderId).join(' / ');
+  $('#noteMeta').textContent = (path ? path + '  ·  ' : '') +
+    'created ' + fmtDate(n.created) + '  ·  modified ' + fmtDate(n.modified);
+}
+
+function renderPreview(){
+  const n = curNote(), view = $('#mdPreview');
+  if (!n){ view.textContent = ''; return; }
+  try {
+    view.innerHTML = MarkdownParser.parse(n.content, {resolve: t => !!resolveTitle(t)});
+  } catch (err){
+    // corrupted / unparsable note → friendly warning + raw fallback
+    view.innerHTML =
+      '<div class="parse-warn">⚠ This note could not be rendered (' +
+      escapeHtml(err.message) + '). Showing raw text so nothing is lost.</div><pre>' +
+      escapeHtml(n.content) + '</pre>';
+  }
+}
+
+function updateWordCount(){
+  const n = curNote();
+  if (!n) return;
+  const latin = (n.content.match(/[A-Za-z0-9_]+/g) || []).length;
+  const cjk = (n.content.match(SearchIndexEngine.CJK_RE) || []).join('').length;
+  SearchIndexEngine.CJK_RE.lastIndex = 0;
+  $('#wordCount').textContent = (latin + cjk) + ' words · ' + n.content.length + ' chars';
+}
+
+/** Title commit (blur/Enter): warn on duplicates, offer backlink rewrite. */
+async function commitTitleRename(){
+  const n = curNote();
+  if (!n) return;
+  const oldT = (state.titleBefore || '').trim();
+  const newT = n.title.trim();
+  state.titleBefore = n.title;
+  if (!oldT || oldT.toLowerCase() === newT.toLowerCase()){ checkDupTitle(n); return; }
+  checkDupTitle(n);
+  const refIds = [...(state.backlinks.get(oldT.toLowerCase()) || [])].filter(x => x !== n.id);
+  if (!refIds.length) return;
+  const ok = await confirmModal('Update links?',
+    refIds.length + ' note(s) link to "' + oldT + '". Update those links to "' +
+    (newT || 'Untitled') + '"?', {okText: 'Update links'});
+  if (!ok){ rebuildLinks(); renderBacklinks(); return; }
+  const re = new RegExp('\\[\\[\\s*' + escapeRegExp(oldT) + '\\s*(\\|[^\\]]*)?\\]\\]', 'gi');
+  for (const id of refIds){
+    const other = state.notes.get(id);
+    if (!other) continue;
+    other.content = other.content.replace(re, (m, alias) =>
+      '[[' + (newT || 'Untitled') + (alias || '') + ']]');
+    other.modified = Date.now();
+    try { await state.fs.putNote(other); } catch (e){ toast('Save failed: ' + e.message, 'error'); }
+    search.addOrUpdate(other);
+  }
+  rebuildLinks(); renderPreview(); renderBacklinks(); refreshGraphIfVisible();
+  toast('Updated links in ' + refIds.length + ' note(s)', 'success');
+}
+function checkDupTitle(n){
+  const k = n.title.trim().toLowerCase();
+  if (!k) return;
+  const owner = state.titleMap.get(k);
+  if (owner && owner !== n.id)
+    toast('Another note already has this title — [[links]] resolve to the older one', 'warn', 5000);
+}
+
+/* ---------- tag chips on the editor ---------- */
+function renderTagChips(){
+  const n = curNote(), wrap = $('#tagChips');
+  wrap.textContent = '';
+  if (!n) return;
+  for (const t of n.tags)
+    wrap.append(el('span', {class: 'chip'}, '#' + t,
+      el('span', {class: 'x', title: 'Remove tag',
+        onclick: () => removeTag(t)}, ' ✕')));
+  const input = el('input', {id: 'tagInput',
+    placeholder: n.tags.length ? '+ tag' : '+ add tag (Enter)'});
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ','){
+      e.preventDefault();
+      if (input.value.trim()) addTag(input.value);
+    } else if (e.key === 'Backspace' && !input.value && n.tags.length){
+      removeTag(n.tags[n.tags.length - 1]);
+    }
+  });
+  wrap.append(input);
+}
+function addTag(raw){
+  const n = curNote();
+  if (!n) return;
+  const v = raw.trim().replace(/^#+/, '').slice(0, 40);
+  if (!v) return;
+  if (n.tags.some(t => t.toLowerCase() === v.toLowerCase())){
+    toast('Tag already on this note', 'warn', 1500);
+    return;
+  }
+  n.tags.push(v);
+  renderTagChips();
+  const inp = $('#tagInput'); if (inp) inp.focus();
+  scheduleAutosave({tags: true});
+}
+function removeTag(t){
+  const n = curNote();
+  if (!n) return;
+  n.tags = n.tags.filter(x => x !== t);
+  renderTagChips();
+  scheduleAutosave({tags: true});
+}
+
+/* ---------- sidebar tag list + filter ---------- */
+function tagCounts(){
+  const counts = new Map();                        // lower -> {name, count}
+  for (const n of state.notes.values())
+    for (const t of n.tags){
+      const k = t.toLowerCase();
+      const e2 = counts.get(k) || {name: t, count: 0};
+      e2.count++;
+      counts.set(k, e2);
+    }
+  return counts;
+}
+function renderTags(){
+  const list = $('#tagList');
+  list.textContent = '';
+  $('#btnClearTags').hidden = !state.selTags.size;
+  const rows = [...tagCounts().entries()]
+    .sort((a, b) => b[1].count - a[1].count || a[0].localeCompare(b[0]));
+  if (!rows.length){
+    list.append(el('div', {class: 'tag-empty'}, 'No tags yet — add some in the editor.'));
+    return;
+  }
+  for (const [key, info] of rows)
+    list.append(el('div', {class: 'tag-row' + (state.selTags.has(key) ? ' on' : ''),
+                           onclick: () => toggleTagFilter(key)},
+      el('span', {class: 'th'}, '#'), info.name,
+      el('span', {class: 'cnt'}, String(info.count))));
+}
+function toggleTagFilter(key){
+  if (state.selTags.has(key)) state.selTags.delete(key);
+  else state.selTags.add(key);
+  renderTags(); renderTree();
+}
+const noteMatchesTagFilter = n => {
+  const nt = n.tags.map(t => t.toLowerCase());
+  return [...state.selTags].every(t => nt.includes(t));
+};
+function renderFilterBar(){
+  const bar = $('#filterBar');
+  if (!state.selTags.size){ bar.hidden = true; return; }
+  bar.hidden = false;
+  bar.textContent = '';
+  bar.append('Filtering:');
+  for (const t of state.selTags)
+    bar.append(el('span', {class: 'chip on', onclick: () => toggleTagFilter(t)}, '#' + t + ' ✕'));
+}
+
+/* ---------- backlinks panel ---------- */
+function renderBacklinks(){
+  const pane = $('#backlinksPane');
+  pane.textContent = '';
+  const n = curNote();
+  if (!n){
+    pane.append(el('div', {class: 'bl-empty'}, 'Open a note to see which notes link to it.'));
+    return;
+  }
+  const title = n.title.trim();
+  const srcIds = [...(state.backlinks.get(title.toLowerCase()) || [])].filter(id => id !== n.id);
+  pane.append(el('div', {class: 'bl-count'},
+    srcIds.length + ' linked mention' + (srcIds.length === 1 ? '' : 's')));
+  if (!srcIds.length){
+    pane.append(el('div', {class: 'bl-empty'},
+      'No backlinks yet. Reference this note from another note by writing [[' +
+      (title || 'Untitled') + ']].'));
+    return;
+  }
+  let lineRe = null;
+  try { lineRe = new RegExp('\\[\\[\\s*' + escapeRegExp(title) + '\\s*(\\||\\])', 'i'); } catch (e){}
+  for (const id of srcIds){
+    const src = state.notes.get(id);
+    if (!src) continue;
+    const item = el('div', {class: 'bl-item',
+      onclick: () => { openNote(id); if (isMobile()) setPane('editor'); }},
+      el('div', {class: 'bl-title'}, src.title || 'Untitled'));
+    if (lineRe){
+      let found = 0;
+      for (const line of src.content.split('\n')){
+        if (!lineRe.test(line)) continue;
+        const div = el('div', {class: 'bl-snip'});
+        let esc = escapeHtml(line.trim().slice(0, 180));
+        try {
+          esc = esc.replace(new RegExp('(\\[\\[\\s*' + escapeRegExp(title) + '[^\\]]*\\]\\])', 'gi'),
+                            '<mark>$1</mark>');
+        } catch (e){}
+        div.innerHTML = esc;
+        item.append(div);
+        if (++found >= 3) break;
+      }
+    }
+    pane.append(item);
+  }
+}
+
+/* ---------- graph wiring ---------- */
+function buildGraphData(){
+  const nodes = [], edges = [], ghost = new Map();
+  for (const n of state.notes.values()) nodes.push({id: n.id, title: n.title || 'Untitled'});
+  for (const [srcId, targets] of state.linksOf){
+    if (!state.notes.has(srcId)) continue;
+    for (const t of targets){
+      const tid = state.titleMap.get(t);
+      if (tid === srcId) continue;                 // ignore self-links
+      if (tid){ edges.push({source: srcId, target: tid}); }
+      else {
+        let gid = ghost.get(t);
+        if (!gid){
+          gid = 'ghost:' + t;
+          ghost.set(t, gid);
+          nodes.push({id: gid, title: t, ghost: true});
+        }
+        edges.push({source: srcId, target: gid});
+      }
+    }
+  }
+  return {nodes, edges};
+}
+function refreshGraph(){
+  const {nodes, edges} = buildGraphData();
+  graph.setData(nodes, edges);
+  graph.setCurrent(state.currentId);
+  state.graphDirty = false;
+}
+function refreshGraphIfVisible(){
+  state.graphDirty = true;
+  if (!$('#graphPane').hidden) refreshGraph();
+}
+async function onGraphNodeClick(id, node){
+  if (node.ghost){
+    const ok = await confirmModal('Create note?',
+      '"' + node.title + '" does not exist yet. Create it?', {okText: 'Create'});
+    if (ok){ await createNote(null, node.title); refreshGraphIfVisible(); }
+    return;
+  }
+  openNote(id);
+  if (isMobile()) setPane('editor');
+}
+function setRightTab(tab){
+  $('#tabBacklinks').classList.toggle('on', tab === 'backlinks');
+  $('#tabGraph').classList.toggle('on', tab === 'graph');
+  $('#backlinksPane').hidden = tab !== 'backlinks';
+  $('#graphPane').hidden = tab !== 'graph';
+  if (tab === 'graph'){
+    graph.resize();
+    if (state.graphDirty) refreshGraph(); else graph.render();
+  }
+}
+
+/* ================================================================
+   MODULE: search UI — dropdown with fuzzy results + tag/date filters
+   ================================================================ */
+const searchState = {sel: 0, results: [], terms: [], tags: new Set()};
+const runSearch = debounce(() => doSearch(), 140);
+
+function openSearchPanel(){ $('#searchPanel').hidden = false; doSearch(); }
+function closeSearchPanel(){ $('#searchPanel').hidden = true; }
+
+function doSearch(){
+  const q = $('#searchInput').value.trim();
+  const fromV = $('#searchFrom').value, toV = $('#searchTo').value;
+  const from = fromV ? new Date(fromV + 'T00:00:00').getTime() : null;
+  const to = toV ? new Date(toV + 'T23:59:59').getTime() : null;
+  const {results, terms} = search.search(q, state.notes,
+    {tags: [...searchState.tags], from, to});
+  searchState.results = results.slice(0, 50);
+  searchState.terms = terms;
+  searchState.sel = 0;
+  renderSearchResults(q);
+  renderSearchTagRow();
+}
+
+function highlightTitle(text, terms){
+  let esc = escapeHtml(text);
+  const hl = terms.filter(t => t.length > 1 || /[^a-z0-9_]/i.test(t))
+                  .sort((a, b) => b.length - a.length).slice(0, 12);
+  if (!hl.length) return esc;
+  try {
+    return esc.replace(new RegExp('(' + hl.map(escapeRegExp).join('|') + ')', 'gi'),
+                       '<mark>$1</mark>');
+  } catch (e){ return esc; }
+}
+
+function renderSearchResults(q){
+  const box = $('#searchResults');
+  box.textContent = '';
+  const rs = searchState.results;
+  if (!rs.length){
+    box.append(el('div', {class: 'sr-empty'},
+      q ? 'No matches. Fuzzy search already tried prefixes and one-typo variants.'
+        : 'No notes match the current filters.'));
+    return;
+  }
+  rs.forEach((r, i) => {
+    const item = el('div', {class: 'sr-item' + (i === searchState.sel ? ' sel' : ''),
+      onmouseenter: () => { searchState.sel = i; markSearchSel(); },
+      onclick: () => pickSearchResult(i)});
+    const title = el('div', {class: 'sr-title'});
+    const path = folderPathParts(r.note.folderId).join(' / ');
+    title.innerHTML = highlightTitle(r.note.title || 'Untitled', searchState.terms) +
+      (path ? ' <span class="sr-path">' + escapeHtml(path) + '</span>' : '') +
+      ' <span class="sr-path">' + escapeHtml(new Date(r.note.created).toLocaleDateString()) + '</span>';
+    item.append(title);
+    if (q){
+      const sn = el('div', {class: 'sr-snip'});
+      sn.innerHTML = SearchIndexEngine.snippet(r.note, searchState.terms);
+      item.append(sn);
+    }
+    box.append(item);
+  });
+}
+function markSearchSel(){
+  [...$('#searchResults').children].forEach((c, i) =>
+    c.classList.toggle('sel', i === searchState.sel));
+}
+function pickSearchResult(i){
+  const r = searchState.results[i];
+  if (!r) return;
+  closeSearchPanel();
+  openNote(r.id);
+  if (isMobile()) setPane('editor');
+}
+function renderSearchTagRow(){
+  const rowEl = $('#searchTagRow');
+  rowEl.textContent = '';
+  const rows = [...tagCounts().entries()]
+    .sort((a, b) => b[1].count - a[1].count || a[0].localeCompare(b[0]))
+    .slice(0, 30);
+  if (!rows.length){
+    rowEl.append(el('span', {class: 'sr-path'}, 'no tags yet'));
+    return;
+  }
+  for (const [key, info] of rows)
+    rowEl.append(el('span', {class: 'chip' + (searchState.tags.has(key) ? ' on' : ''),
+      onclick: () => {
+        if (searchState.tags.has(key)) searchState.tags.delete(key);
+        else searchState.tags.add(key);
+        doSearch();
+      }}, '#' + info.name + ' ' + info.count));
+}
+
+/* ================================================================
+   MODULE: export — .md file, all-notes ZIP, printable PDF
+   ================================================================ */
+/** Note → markdown file body with YAML front matter (Obsidian-compatible). */
+function noteToMarkdown(n){
+  return ['---',
+    'title: ' + n.title,
+    'tags: ' + (n.tags || []).join(', '),
+    'created: ' + new Date(n.created).toISOString(),
+    'modified: ' + new Date(n.modified).toISOString(),
+    '---', '', ''].join('\n') + n.content;
+}
+function exportCurrentMd(){
+  const n = curNote();
+  if (!n){ toast('Open a note first', 'warn'); return; }
+  autosave.flush();
+  downloadBlob(new Blob([noteToMarkdown(n)], {type: 'text/markdown'}),
+    (sanitizeFileName(n.title) || 'untitled') + '.md');
+  toast('Markdown exported', 'success', 1800);
+}
+async function exportAllZip(){
+  autosave.flush();
+  if (!state.notes.size){ toast('Nothing to export', 'warn'); return; }
+  const used = new Set(), files = [];
+  for (const n of state.notes.values()){
+    const dir = folderPathParts(n.folderId).map(sanitizeFileName).filter(Boolean).join('/');
+    const base = sanitizeFileName(n.title) || 'untitled';
+    let name = (dir ? dir + '/' : '') + base + '.md';
+    let k = 2;
+    while (used.has(name.toLowerCase()))
+      name = (dir ? dir + '/' : '') + base + ' (' + (k++) + ').md';
+    used.add(name.toLowerCase());
+    files.push({name, data: TE.encode(noteToMarkdown(n)), date: new Date(n.modified)});
+  }
+  try {
+    const blob = await ZipWriter.build(files);
+    downloadBlob(blob, 'notevault-notes-' + dateStamp() + '.zip');
+    toast('Exported ' + files.length + ' notes as ZIP (folder structure preserved)', 'success');
+  } catch (e){ toast('ZIP export failed: ' + e.message, 'error'); }
+}
+/** PDF = rendered note in a hidden iframe + the browser's print-to-PDF. */
+function exportPdf(){
+  const n = curNote();
+  if (!n){ toast('Open a note first', 'warn'); return; }
+  autosave.flush();
+  let body;
+  try { body = MarkdownParser.parse(n.content, {resolve: () => true}); }
+  catch (e){ body = '<pre>' + escapeHtml(n.content) + '</pre>'; }
+  const doc = ['<!DOCTYPE html><html><head><meta charset="utf-8"><title>',
+    escapeHtml(n.title || 'Untitled'),
+    '</title><style>',
+    'body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#1d1d1f;',
+    'max-width:720px;margin:36px auto;line-height:1.75;font-size:13.5px;padding:0 18px;letter-spacing:-.004em}',
+    'h1.doc-title{font-size:26px;font-weight:500;letter-spacing:-.02em;margin-bottom:2px}',
+    'h2,h3,h4{font-weight:500}',
+    '.doc-meta{color:#86868b;font-size:11px;font-weight:300;margin-bottom:22px}',
+    'pre{background:#f5f5f7;padding:12px 14px;border-radius:10px;overflow:auto;font-size:12px}',
+    'code{font-family:"SF Mono",Consolas,monospace;background:#f5f5f7;padding:1px 5px;border-radius:4px}',
+    'pre code{background:none;padding:0}',
+    'blockquote{border-left:2px solid #d2d2d7;margin:10px 0;padding:2px 14px;color:#6e6e73}',
+    'table{border-collapse:collapse}th,td{border:1px solid #e2e2e6;padding:5px 11px;font-size:12.5px}',
+    'a{color:#4338ca;text-decoration:none}img{max-width:100%}',
+    '@page{margin:18mm}',
+    '</style></head><body><h1 class="doc-title">', escapeHtml(n.title || 'Untitled'),
+    '</h1><div class="doc-meta">', escapeHtml((n.tags || []).map(t => '#' + t).join('  ')),
+    (n.tags && n.tags.length ? ' · ' : ''), 'exported ', escapeHtml(new Date().toLocaleString()),
+    '</div>', body, '</body></html>'].join('');
+  const frame = document.createElement('iframe');
+  frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+  document.body.append(frame);
+  frame.srcdoc = doc;
+  frame.onload = () => {
+    try { frame.contentWindow.focus(); frame.contentWindow.print(); }
+    catch (e){ toast('Print failed: ' + e.message, 'error'); }
+    setTimeout(() => frame.remove(), 60000);       // keep alive while dialog is open
+  };
+  toast('Choose "Save as PDF" in the print dialog', 'info', 4500);
+}
+
+/* ================================================================
+   MODULE: backup / restore wiring (see BackupManager for the format)
+   ================================================================ */
+async function exportBackup(){
+  autosave.flush();
+  try {
+    const {blob, name, rawSize, size} = await BackupManager.createBackup(
+      [...state.notes.values()], [...state.folders.values()]);
+    downloadBlob(blob, name);
+    const kb = x => (x / 1024).toFixed(1) + ' KB';
+    toast('Backup ready — ' + state.notes.size + ' notes, ' + kb(size) +
+      (size < rawSize ? ' (compressed from ' + kb(rawSize) + ')' : ''), 'success', 5000);
+  } catch (e){ toast('Backup failed: ' + e.message, 'error'); }
+}
+
+async function importBackup(file){
+  let data;
+  try { data = await BackupManager.parseBackup(await file.arrayBuffer()); }
+  catch (err){
+    await confirmModal('Import failed', err.message, {okText: 'OK'});
+    return;
+  }
+  // validate every incoming record; corrupted entries are counted + skipped
+  const validN = [], validF = [];
+  let skipped = 0;
+  for (const raw of data.folders){ const f = validateFolder(raw); if (f) validF.push(f); else skipped++; }
+  for (const raw of data.notes){ const n = validateNote(raw); if (n) validN.push(n); else skipped++; }
+  const mode = await choiceModal('Restore backup',
+    'Backup contains ' + validN.length + ' notes and ' + validF.length + ' folders' +
+    (skipped ? ' (' + skipped + ' corrupted entries will be skipped)' : '') + '. How should it be applied?',
+    [{label: 'Replace — wipe current library, then restore', value: 'replace', danger: true},
+     {label: 'Merge — add new notes, keep newer on conflict', value: 'merge'}]);
+  if (!mode) return;
+  autosave.cancel();
+  state._pending = null;
+  try {
+    if (mode === 'replace'){
+      await state.fs.clearStore('notes');
+      await state.fs.clearStore('folders');
+      state.notes.clear();
+      state.folders.clear();
+      for (const f of validF) state.folders.set(f.id, f);
+      for (const n of validN) state.notes.set(n.id, n);
+    } else {
+      for (const f of validF) if (!state.folders.has(f.id)) state.folders.set(f.id, f);
+      for (const n of validN){
+        const cur = state.notes.get(n.id);
+        if (!cur || n.modified > cur.modified) state.notes.set(n.id, n);
+      }
+    }
+    for (const f of state.folders.values()) if (f.parentId && !state.folders.has(f.parentId)) f.parentId = null;
+    for (const n of state.notes.values()) if (n.folderId && !state.folders.has(n.folderId)) n.folderId = null;
+    await state.fs.bulkPut('folders', [...state.folders.values()]);
+    await state.fs.bulkPut('notes', [...state.notes.values()]);
+  } catch (err){ toast('Restore failed: ' + err.message, 'error'); return; }
+  search.buildAll(state.notes.values());
+  rebuildLinks();
+  state.currentId = null;
+  renderTree(); renderTags(); refreshGraphIfVisible();
+  const first = [...state.notes.values()].sort((a, b) => b.modified - a.modified)[0];
+  if (first) openNote(first.id); else showEmpty();
+  toast('Restored ' + validN.length + ' notes (' + mode + ')' +
+    (skipped ? ', skipped ' + skipped + ' corrupted' : ''), 'success', 5000);
+}
+
+function renderCorruptBanner(){
+  const b = $('#corruptBanner');
+  if (!state.corrupt.length){ b.hidden = true; return; }
+  b.hidden = false;
+  b.textContent = '';
+  b.append(
+    el('div', {}, '⚠ ' + state.corrupt.length +
+      ' corrupted record(s) could not be loaded. They remain untouched in the database.'),
+    el('button', {class: 'mini-btn', onclick: () =>
+      downloadBlob(new Blob([JSON.stringify(state.corrupt, null, 2)],
+        {type: 'application/json'}), 'notevault-corrupted.json')}, 'Export raw JSON'));
+}
+
+/* ================================================================
+   MODULE: chrome — theme, view mode, panes, menus, shortcuts, wiring
+   ================================================================ */
+function applyTheme(t){
+  document.documentElement.dataset.theme = t;
+  writeJson('nv.theme', t);
+  $('#btnTheme').innerHTML = '<span class="ic">' + (t === 'dark' ? ICONS.sun : ICONS.moon) + '</span>';
+  if (graph) graph.render();                       // re-read CSS variables
+}
+function applyViewMode(v){
+  $('#edBody').dataset.view = v;
+  localStorage.setItem('nv.view', v);
+  for (const b of $('#viewSeg').children) b.classList.toggle('on', b.dataset.view === v);
+}
+function setPane(p){
+  document.body.dataset.pane = p;
+  for (const b of $('#mobileNav').children) b.classList.toggle('on', b.dataset.pane === p);
+  if (p === 'links' && !$('#graphPane').hidden){
+    graph.resize();
+    if (state.graphDirty) refreshGraph();
+  }
+}
+function closeAllMenus(){ document.querySelectorAll('.menu-list').forEach(l => { l.hidden = true; }); }
+function handleAction(act){
+  if (act === 'export-md') exportCurrentMd();
+  else if (act === 'export-pdf') exportPdf();
+  else if (act === 'export-zip') exportAllZip();
+  else if (act === 'backup-export') exportBackup();
+  else if (act === 'backup-import') $('#importFile').click();
+}
+
+function wireEvents(){
+  // --- header buttons + menus ---
+  $('#btnNewNote').addEventListener('click', () => createNote(null));
+  $('#btnEmptyNew').addEventListener('click', () => createNote(null));
+  $('#btnNewFolder').addEventListener('click', () => createFolder());
+  $('#btnTheme').addEventListener('click', () =>
+    applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+  for (const menu of document.querySelectorAll('.menu')){
+    const btn = menu.querySelector('.icon-btn'), list = menu.querySelector('.menu-list');
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const wasHidden = list.hidden;
+      closeAllMenus();
+      list.hidden = !wasHidden;
+    });
+  }
+  document.addEventListener('click', e => {
+    const actBtn = e.target.closest('.menu-list button');
+    if (actBtn) handleAction(actBtn.dataset.act);
+    closeAllMenus();
+  });
+  $('#importFile').addEventListener('change', async e => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (file) await importBackup(file);
+  });
+
+  // --- editor ---
+  $('#mdInput').addEventListener('input', () => {
+    const n = curNote();
+    if (!n) return;
+    n.content = $('#mdInput').value;
+    renderPreview(); updateWordCount();
+    scheduleAutosave();
+  });
+  $('#mdInput').addEventListener('keydown', e => {
+    if (e.key === 'Tab'){                          // insert 2 spaces, keep focus
+      e.preventDefault();
+      const ta = e.target;
+      ta.setRangeText('  ', ta.selectionStart, ta.selectionEnd, 'end');
+      ta.dispatchEvent(new Event('input'));
+    }
+  });
+  $('#noteTitle').addEventListener('input', () => {
+    const n = curNote();
+    if (!n) return;
+    n.title = $('#noteTitle').value;
+    scheduleAutosave({tree: true});
+  });
+  $('#noteTitle').addEventListener('change', () => commitTitleRename());
+  $('#noteTitle').addEventListener('keydown', e => {
+    if (e.key === 'Enter'){ e.preventDefault(); $('#mdInput').focus(); }
+  });
+  $('#btnDeleteNote').addEventListener('click', () => {
+    if (state.currentId) deleteNote(state.currentId);
+  });
+  $('#viewSeg').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (b) applyViewMode(b.dataset.view);
+  });
+  // wiki-link navigation from the preview
+  $('#mdPreview').addEventListener('click', async e => {
+    const a = e.target.closest('a.wl');
+    if (!a) return;
+    e.preventDefault();
+    const title = a.dataset.wl;
+    const id = resolveTitle(title);
+    if (id){ openNote(id); return; }
+    const ok = await confirmModal('Create note?',
+      '"' + title + '" does not exist yet. Create it?', {okText: 'Create'});
+    if (ok){
+      const cn = curNote();
+      createNote(cn ? cn.folderId : null, title);
+    }
+  });
+
+  // --- right panel ---
+  $('#tabBacklinks').addEventListener('click', () => setRightTab('backlinks'));
+  $('#tabGraph').addEventListener('click', () => setRightTab('graph'));
+  $('#btnGraphFit').addEventListener('click', () => graph.fit());
+
+  // --- sidebar ---
+  $('#btnClearTags').addEventListener('click', () => {
+    state.selTags.clear();
+    renderTags(); renderTree();
+  });
+  wireTreeRootDnD();
+
+  // --- search ---
+  const si = $('#searchInput');
+  si.addEventListener('focus', () => openSearchPanel());
+  si.addEventListener('click', () => openSearchPanel());  // reopen after Esc while still focused
+  si.addEventListener('input', () => runSearch());
+  si.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown'){
+      e.preventDefault();
+      searchState.sel = Math.min(searchState.sel + 1, searchState.results.length - 1);
+      markSearchSel();
+    } else if (e.key === 'ArrowUp'){
+      e.preventDefault();
+      searchState.sel = Math.max(searchState.sel - 1, 0);
+      markSearchSel();
+    } else if (e.key === 'Enter'){
+      e.preventDefault();
+      pickSearchResult(searchState.sel);
+    } else if (e.key === 'Escape'){
+      closeSearchPanel();
+      si.blur();
+    }
+  });
+  $('#searchFrom').addEventListener('change', () => doSearch());
+  $('#searchTo').addEventListener('change', () => doSearch());
+  document.addEventListener('pointerdown', e => {
+    if (!e.target.closest('#searchWrap')) closeSearchPanel();
+  });
+
+  // --- mobile pane switcher ---
+  $('#mobileNav').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (b) setPane(b.dataset.pane);
+  });
+
+  // --- global shortcuts ---
+  window.addEventListener('keydown', e => {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    const k = e.key.toLowerCase();
+    if (k === 's'){
+      e.preventDefault();
+      autosave.flush();
+      toast('Saved', 'success', 1200);
+    } else if (k === 'k'){
+      e.preventDefault();
+      if (isMobile()) setPane('editor');
+      $('#searchInput').focus();
+    } else if (k === 'n' && e.altKey){
+      e.preventDefault();
+      createNote(null);
+    }
+  });
+
+  // --- durability: flush pending writes when the tab goes away ---
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') autosave.flush();
+  });
+  window.addEventListener('pagehide', () => autosave.flush());
+
+  // --- last-resort error surface (never a silent white screen) ---
+  let lastErr = '';
+  window.addEventListener('error', e => {
+    const m = e.message || 'Unknown error';
+    if (m === lastErr) return;
+    lastErr = m;
+    toast('Unexpected error: ' + m, 'error');
+  });
+}
+
+/* ---- boot ---- */
+boot();
+</script>
+</body>
+<!--
+  ================================================================
+  上传到 GitHub / Gitee 保存本项目 · 分步教程
+  （本注释不影响页面运行，可长期保留在源码末尾备查）
+  ================================================================
+
+  ◆ 第一步 · 在 GitHub 新建仓库
+    1. 登录 github.com，点右上角 “+” → “New repository”
+    2. Repository name 填 notevault（或任意名字）
+    3. 选 Public（公开）或 Private（私有），不勾选任何初始化文件
+    4. 点 “Create repository”
+    （Gitee 同理：gitee.com → 右上角 “+” → 新建仓库）
+
+  ◆ 第二步 · 首次上传（在项目文件夹内打开终端执行）
+      cd notevault
+      git init
+      git add .
+      git commit -m "init: NoteVault offline knowledge base"
+      git branch -M main
+      git remote add origin https://github.com/你的用户名/notevault.git
+      git push -u origin main
+    如果是 Gitee，把 remote 地址换成:
+      https://gitee.com/你的用户名/notevault.git
+
+  ◆ 第三步 · 日常修改后同步
+      git add .
+      git commit -m "update: 描述这次改了什么"
+      git push
+
+  ◆ 第四步 · 在新电脑上取回项目
+      git clone https://github.com/你的用户名/notevault.git
+      cd notevault
+    然后直接双击 index.html 即可使用（无需安装任何依赖）。
+    注意：笔记数据存在浏览器 IndexedDB 里，不在代码仓库中；
+    换电脑迁移数据请用应用内 “备份” 菜单导出 .json.gz 再导入。
+
+  ◆ 中文乱码预防
+    · 本文件与 README.md 均为 UTF-8 编码，请勿用记事本另存为 ANSI
+    · git 建议配置: git config core.quotepath false
+    · 若编辑器打开出现乱码，手动选择 “以 UTF-8 重新打开”
+  ================================================================
+-->
+</html>
+

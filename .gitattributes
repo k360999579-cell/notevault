@@ -1,0 +1,5 @@
+# Normalize line endings and lock text files to UTF-8-safe handling
+# so the project renders identically on Windows / macOS / Linux.
+* text=auto
+*.html text eol=lf
+*.md text eol=lf
